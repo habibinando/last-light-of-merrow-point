@@ -7,9 +7,13 @@ project** — no dependencies, no downloads, no accounts. Double-click
 ## Story
 
 Wren, a young courier, reaches the Merrow Point lighthouse on a storm night.
-Its lamp is dead, old Bram the keeper is gone, and ships are in danger.
-Restore the light before dawn — **20 real minutes** on the clock (timestamp-based,
-so it keeps honest time even if the tab sleeps).
+Its lamp is dead, old Bram the keeper is gone, and ships are in danger —
+among them the *Merryweather*, carrying Wren's little sister Mira home
+after two years away. Restore the light before dawn — **20 real minutes**
+on the clock (timestamp-based, so it keeps honest time even if the tab
+sleeps). Bram's last log, Wren's letter from Mira, and Bram's unsent letter
+fill in why the light matters and who is waiting for it. Bram's cat stayed
+behind when he left — she is in every scene, and she remembers what you do.
 
 ## How to play
 
@@ -38,6 +42,17 @@ so it keeps honest time even if the tab sleeps).
   left until dawn; its needle turns as the night runs out, and it glows
   red under five minutes.
 - **Hint button:** gives a contextual clue based on where you are in the story.
+  Hints come in three levels — a vague nudge, then a location, then the step
+  itself ("Hint again" for the next level). Each puzzle tracks its own level.
+- **Night Settings:** the Settings button (header and title screen) opens an
+  in-game accessibility panel — text size (Normal / Large / Extra), High
+  Contrast, Reduce Motion, keyboard help, and a Calm mode: pause the timer
+  (Pause button or the **P** key) or play Untimed (no deadline; the win
+  screen records which mode you used). Progress is announced to screen
+  readers (aria-live): mirrors aligning, the safe opening, the lamp lit.
+- **The lighthouse cat:** Bram's cat is in every scene. Pet her — she
+  remembers the first meeting, her tail rises when the mirrors align, and
+  she sleeps by the lamp when you win.
 - **Restart:** resets everything and returns to the title screen.
 - **Sound:** all audio is synthesized live with WebAudio (storm wind, clicks,
   chimes, success arpeggio, lamp swell). It only starts after you interact
@@ -51,8 +66,9 @@ so it keeps honest time even if the tab sleeps).
    gate, then go to the Ground Floor.
 2. **Ground Floor** — take the Oil Can and the Matches. Read Bram's journal:
    the safe's code is the year the light first shone. (Optional: read the
-   ship's chart on the wall — a ship is steering for Merrow Point tonight.)
-   Climb to the Study.
+   ship's chart on the wall — a ship is steering for Merrow Point tonight;
+   read Wren's satchel for Mira's letter; Bram's cold pipe tells its own
+   story.) Climb to the Study.
 3. **The Study** — the wall safe only opens once you have read **both**
    the journal and the plaque — no guessing the code. Enter **1897** on
    the rusted iron-plate keypad (round brass dials) to get the Brass
@@ -64,12 +80,18 @@ so it keeps honest time even if the tab sleeps).
    A beam from the desk lamp runs from mirror to mirror as each one
    aligns, and lights the receiver by the lamp-room door. When all three
    align, the door opens. (Optional: read Bram's unsent letter on the
-   desk map.)
+   desk map, and the old photograph of Wren and Bram.)
 4. **The Lamp Room** — in any order: Oil Can on the tank (watch the gauge
    fill), Lens Cloth on the Fresnel lens, Brass Winding Key on the mechanism
-   (the gears start turning). (Optional: read Bram's mechanism notes.)
-   Then select the Matches and click the great lamp. Dawn breaks, the ship
-   comes home, and the light returns — you win.
+   (the gears start turning). (Optional: read Bram's mechanism notes and
+   his last log.) Then select the Matches and click the great lamp — the
+   signal dialog asks which call to send: the chart, Bram's log, and the
+   tide clock agree on the true call, **two long flashes**. Choose it and
+   the *Merryweather* turns for the east channel; choose wrong and the
+   lamp still lights, but the ship turns away into the dark. Dawn breaks,
+   the ship comes home, and the light returns — you win. The win card
+   offers "Look Back at the Study": the middle mirror now shows the
+   *Merryweather* turning for home.
 
 Trying to light the lamp early tells you exactly what is still missing.
 Running out of time shows the losing screen ("The dawn came") with a Try
@@ -87,14 +109,19 @@ css/
 js/                 Classic scripts in load order (no modules: file:// blocks them)
   data.js           Items, scenes, quest milestones, story texts (runtime copy)
   state.js          State machine, constants, navigation graph
-  scenes.js         The four SVG scenes (injected into #sceneBox at boot)
+  scenes.js         The four SVG scenes (injected into #sceneBox at boot) + cat
   audio.js          Synthesized WebAudio (wind, clicks, chimes, lamp swell)
-  ui.js             Typewriter, tooltip, inventory, timer, toast, quest dots
-  puzzles.js        Hotspot logic, mirrors, safe keypad, hints, win/lose/reset
+  ui.js             Typewriter, tooltip, inventory, quest dots, settings panel
+  mirrors.js        Mirror puzzle + light beams (one job per file)
+  safe.js           Wall-safe keypad + gating
+  lamp.js           Tank, lens, mechanism, signal choice, dawn + homecoming
+  hints.js          Three-level hint system + toasts
+  timer.js          Timestamp timer, dawn lose, pause + untimed modes
+  puzzles.js        Hotspot logic, win/lose/reset, epilogue, cat reactions
   main.js           Bootstrap: inject scenes, wire every control
 data/
   items.json        Items + quest milestones (human-readable source)
-  dialogue.json     Intro/begin lines + the four story documents
+  dialogue.json     Intro/begin lines + the six story documents
   story.json        Premise, puzzle chain, scene list
 assets/
   title-bg.jpg      Canva artwork: storm lighthouse (title screen background)
@@ -110,8 +137,10 @@ assets/
                     cursor copies (*-c128.jpg, browsers ignore cursor images
                     larger than 128x128) and the detailed SVG set (BACKUP ONLY,
                     not wired into the game)
-screenshots/        Fresh screenshots (JPEG, each ≤256 KiB): title, shore, study, lamp room, victory,
-                    plus an extra ground-floor check shot (06-ground.jpg)
+screenshots/        Fresh screenshots (JPEG, each ≤256 KiB, 1280×720): title, shore,
+                    study (cover), lamp room, victory, ground floor, plus the
+                    homecoming shot (07-homecoming.jpg — the Study after the
+                    win, ship reflected in the middle mirror)
 ```
 
 ## Design
@@ -199,11 +228,14 @@ screenshots/        Fresh screenshots (JPEG, each ≤256 KiB): title, shore, stu
   `prefers-reduced-motion` and `prefers-reduced-transparency` fallbacks.
 - The win screen reports time taken, scene actions, and hints used
   ("scene actions" counts every hotspot use; the old "clicks" label
-  undercounted it).
-- Tested end-to-end headless (Chromium/Puppeteer, `/tmp/gametest/test9.js`):
+  undercounted it), the mode played (Timed / Untimed, pauses counted),
+  and a branching epilogue: read all six documents and send the true
+  signal and the ending names Mira on the *Merryweather*'s deck; miss
+  either and the ending turns darker.
+- Tested end-to-end headless (Chromium/Puppeteer, `/tmp/gametest/test9-game.js`):
   full playthrough, safe gating, mirror beams, lamp-room chain in a
   different order, win lock, timeout lock, restart after win and after
-  loss — plus the new structure (4 stylesheets, 7 scripts, 4 injected
+  loss — plus the new structure (4 stylesheets, 12 scripts, 4 injected
   scenes, no inline code), quest dots, toast, and the interface:
   typewriter, tooltips, proximity glow, custom cursors, satchel dock,
   compass timer, Hide UI, and a check that no hotspot is covered by any
@@ -227,15 +259,30 @@ screenshots/        Fresh screenshots (JPEG, each ≤256 KiB): title, shore, stu
   the key", inventory labels are 11px and fully visible (the long
   "Brass Winding Key" shows its short label "Winding Key" in the
   slot), the title instruction text is #d0d7e2 (WCAG AA), and the
-  timeout message names the lost ship explicitly — **255 assertions,
-  0 console errors, 0 failed requests, 0 external requests**.
+  timeout message names the lost ship explicitly — plus the improvement
+  round: the dedup fix (a single canonical `startTimer` in `timer.js`
+  and no duplicate `updateTimer`/`renderNav` — the red compass glow
+  under five minutes really fires now), the Night Settings accessibility
+  panel (text size, high contrast, reduce motion, pause + untimed,
+  aria-live progress announcements), Wren's letter and Bram's last log
+  with a branching epilogue, the lighthouse cat NPC in all four scenes
+  (she remembers the first meeting, perks up at aligned mirrors, sleeps
+  by the lit lamp), the ship-signal deduction puzzle (chart + log + tide
+  clock → the true call, two long flashes; a wrong signal still lights
+  the lamp but the ship turns away), three-level hints, the C-1 module
+  split (mirrors / safe / lamp / hints / timer, one job per file), and
+  the light-first visuals (volumetric beams that widen per aligned
+  mirror, mouse parallax that stills under reduced motion, storm-peak
+  rain and dust, a staged dawn, and the post-win homecoming reflection
+  in the middle mirror) — **398 assertions, 0 console errors,
+  0 failed requests, 0 external requests**.
   A second, separate smoke test (`/tmp/gametest/smoke9.js`) opens the
   build from `file://` in real Chromium with networking disabled
-  (request interception + DNS blocked): full puzzle chain, page reload
-  mid-game, keyboard hotspot activation (Enter), Esc closes the safe,
-  mute toggle, restart — **28 checks, all pass, zero http(s) network
-  attempts**. Every screenshot is taken only after
-  `window.__typingDone === true`, so the dialogue is never caught
+  (request interception + DNS blocked): full puzzle chain including the
+  signal choice, page reload mid-game, keyboard hotspot activation
+  (Enter), Esc closes the safe, mute toggle, restart — **34 checks, all
+  pass, zero http(s) network attempts**. Every screenshot is taken only
+  after `window.__typingDone === true`, so the dialogue is never caught
   mid-typewriter.
 
 ## Interface
