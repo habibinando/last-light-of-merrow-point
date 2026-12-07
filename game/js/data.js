@@ -80,11 +80,25 @@ var STORY = {
   notes: {
     speaker:"Bram's notes",
     text:'"Wind the mechanism until the gears sing — one firm turn of the key, no more. The lens must be clean or the light will scatter. Oil first, always oil first." Bram\'s hand, careful as ever.'
+  },
+  /* Wren's own reason for being here: the ship due tonight carries
+     her little sister home. The letter is folded into her satchel,
+     creased from being read a hundred times. */
+  wrenletter: {
+    speaker:"Wren's letter",
+    text:'"Dear Wren — the Merryweather sails tonight, and I will be on her, coming home at last. Two years is long enough. If the sea turns ugly, look for the light of Merrow Point and know I am looking for it too. — Mira." The paper is creased from being read a hundred times.'
+  },
+  /* Bram's fate, answered at last: he rowed out to set a warning
+     lantern for the Merryweather, knowing the sea might keep him —
+     and he left the light waiting for whoever would read his words. */
+  lastlog: {
+    speaker:"Bram's last log",
+    text:'"Last entry. The Merryweather is due tonight and the lamp is dead, so I row out to the outer rocks to set the warning lantern myself. The sea is too rough to promise a return, and I will not pretend otherwise. Whoever you are, reading this: the light was never mine. It was always waiting for someone who would read my words and tend it. Feed her oil, keep her lens clean — and never let her sleep. — Bram." The ink trails off, as if he stood up mid-sentence and never sat down again.'
   }
 };
 
 /* Opening / ambient narration */
 var DIALOGUE = {
   intro:'Rain hammers the rocks. Somewhere out at sea, ships are feeling their way through the dark — and the light that should guide them is dead.',
-  begin:'The gate is locked and the lamp is dead. Bram is gone. But the night is mine — and dawn is coming.'
+  begin:'The gate is locked and the lamp is dead. Bram is gone. Somewhere out there, the Merryweather carries my sister Mira home through the dark — and dawn is coming.'
 };

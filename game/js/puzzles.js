@@ -36,7 +36,38 @@ function afterChange(){
   refreshQuestDots();
   refreshTravel();
   updateTimer();
+  refreshCat();
   if(typeof syncPauseUI === 'function') syncPauseUI();
+}
+
+/* The lighthouse cat: she remembers what the night has done. Her tail
+   rises when the mirrors align; once the lamp is lit she curls up
+   asleep beside it. One function, called after every flag change, so
+   all four of her drawings (one per scene) always agree. */
+var catLines = [
+  'The cat blinks slowly, unbothered by the storm.',
+  'She winds around my ankles, then settles back on the warm stones.',
+  'A soft mew, almost lost under the rain.'
+];
+var catLineAt = 0;
+function refreshCat(){
+  var sleep = !!state.flags.won;
+  var alert = !sleep && !!state.flags.mirrorsAligned;
+  document.querySelectorAll('.lighthouse-cat').forEach(function(cat){
+    cat.querySelectorAll('.cat-eye-open').forEach(function(e){ e.style.display = sleep ? 'none' : ''; });
+    cat.querySelectorAll('.cat-eye-shut').forEach(function(e){ e.style.display = sleep ? '' : 'none'; });
+    var tail = cat.querySelector('.cat-tail');
+    if(tail) tail.style.transform = sleep ? 'rotate(58deg)' : (alert ? 'rotate(-30deg)' : '');
+  });
+}
+
+/* The six story documents. The win epilogue changes when Wren has
+   read them all — the night rewards a reader. */
+var STORY_DOCS = ['plaqueRead', 'journalRead', 'letterRead', 'notesRead', 'wrenLetterRead', 'lastlogRead'];
+function docsReadCount(){
+  var n = 0;
+  STORY_DOCS.forEach(function(f){ if(state.flags[f]) n++; });
+  return n;
 }
 
 /* Toast: a short pickup line at the bottom of the screen. */
@@ -282,6 +313,7 @@ function refreshBeams(){
     state.flags.mirrorsAligned = true;
     playSuccess();
     if(typeof announceProgress === 'function') announceProgress('All three mirrors aligned — the lamp room door is open.');
+    say('Wren', 'The cat\'s ears prick up. She knows the light is close.');
     afterChange();
   } else if(!all && state.flags.mirrorsAligned){
     state.flags.mirrorsAligned = false;
@@ -435,6 +467,18 @@ function showWinCard(){
     if(!state.untimed && state.pauseCount) mode += ' — paused ' + state.pauseCount + (state.pauseCount === 1 ? ' time' : ' times');
     wm.textContent = mode;
   }
+  /* The epilogue changes with what Wren read. A reader who found
+     every document — Mira's letter and Bram's last log among them —
+     gets the full ending; anyone else is told what is still waiting
+     in the dark. */
+  var we = document.getElementById('winEpilog');
+  if(we){
+    if(docsReadCount() >= STORY_DOCS.length){
+      we.textContent = 'On the Merryweather\'s deck, Mira watches the beam sweep the dark and knows her sister kept her promise. Bram waited years for someone who would read his last log and tend his lamp — tonight, that someone was you.';
+    } else {
+      we.textContent = 'The Merryweather turns for home. But not every word in this lighthouse was read tonight — Bram\'s last log, and a letter meant for one person, are still waiting in the dark.';
+    }
+  }
   showCard('winOverlay', 'winAgainBtn');
 }
 
@@ -496,6 +540,11 @@ function useHotspot(id){
       say('Wren', 'The sea is black and restless. Somewhere out there, ships are feeling their way through the dark.');
       break;
     }
+    case 'shiplog': {
+      playChime();
+      say('Wren', 'A waterlogged logbook, wedged between the rocks. The last line, in a shaking hand: "Merryweather due at dawn. Lamp dead. God keep them." Someone was watching the sea from this shore, long before I came.');
+      break;
+    }
     /* ---- the ground floor ---- */
     case 'door': {
       playChime();
@@ -532,6 +581,17 @@ function useHotspot(id){
       say(STORY.journal.speaker, STORY.journal.text);
       break;
     }
+    case 'wren-letter': {
+      state.flags.wrenLetterRead = true;
+      playChime();
+      say(STORY.wrenletter.speaker, STORY.wrenletter.text);
+      break;
+    }
+    case 'pipe': {
+      playChime();
+      say('Wren', 'Bram\'s pipe, cold in its bowl. The tobacco tin beside it is empty — he smoked his last of it waiting out the last storm.');
+      break;
+    }
     case 'chart': {
       say('Wren', 'A sodden chart of the Merrow coast — the Merryweather’s course is marked in pencil, ending at these very rocks.');
       break;
@@ -547,8 +607,14 @@ function useHotspot(id){
       break;
     }
     case 'letter': {
+      state.flags.letterRead = true;
       playChime();
       say(STORY.letter.speaker, STORY.letter.text);
+      break;
+    }
+    case 'photo': {
+      playChime();
+      say('Wren', 'A faded photograph, tucked behind the desk lamp: Bram as a young man, grinning, with a girl on his shoulders — me, at six, holding a toy lighthouse. He kept it where he could see it while he worked.');
       break;
     }
     case 'safe': {
@@ -569,8 +635,15 @@ function useHotspot(id){
     }
     /* ---- the lamp room ---- */
     case 'notes': {
+      state.flags.notesRead = true;
       playChime();
       say(STORY.notes.speaker, STORY.notes.text);
+      break;
+    }
+    case 'lastlog': {
+      state.flags.lastlogRead = true;
+      playChime();
+      say(STORY.lastlog.speaker, STORY.lastlog.text);
       break;
     }
     case 'tank': {
@@ -641,6 +714,17 @@ function useHotspot(id){
       }
       break;
     }
+    case 'cat': {
+      playChime();
+      if(!state.flags.catMet){
+        state.flags.catMet = true;
+        say('Wren', 'A lighthouse cat, grey as the storm, watching me with amber eyes. Bram\'s cat, then — she stayed when he left.');
+      } else {
+        say('Wren', catLines[catLineAt % catLines.length]);
+        catLineAt++;
+      }
+      break;
+    }
     default: {
       say('Wren', 'Nothing here but rain and stone.');
       break;
@@ -696,7 +780,13 @@ var HOTSPOT_HOME = {
   'tank':       ['Oil tank', 'Fill the Oil Tank'],
   'lens':       ['Lens', 'Clean the Lens'],
   'notes':      ['Bram’s notes', 'Read Bram’s Notes'],
-  'mechanism':  ['Mechanism', 'Wind the Mechanism']
+  'mechanism':  ['Mechanism', 'Wind the Mechanism'],
+  'wren-letter': ['Wren’s satchel', 'Open Wren’s Satchel'],
+  'lastlog':    ['Bram’s last log', 'Read Bram’s Last Log'],
+  'pipe':       ['Bram’s pipe', 'Look at Bram’s Pipe'],
+  'photo':      ['Old photograph', 'Look at the Old Photograph'],
+  'shiplog':    ['Waterlogged logbook', 'Read the Waterlogged Logbook'],
+  'cat':        ['Lighthouse cat', 'Pet the Lighthouse Cat']
 };
 
 /* Put every hotspot back the way the night found it. */
@@ -756,6 +846,7 @@ function resetGame(){
   keypadNote('');
   resetLampRoom();
   restoreHotspots();
+  refreshCat();
   applyMirrorAngles();
   renderInventory();
   refreshQuestDots();

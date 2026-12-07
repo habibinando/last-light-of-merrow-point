@@ -11,6 +11,25 @@
    ========================================================================== */
 'use strict';
 
+/* The lighthouse cat, drawn once here and placed in every scene — one
+   small silhouette with amber eyes, so she reads as a character even
+   at contact-sheet size. Her state is a class away: refreshCat() in
+   puzzles.js raises her tail when the mirrors align and curls her
+   asleep once the lamp is lit. pointer-events none, so the click
+   always lands on her hotspot ring, not on the art. */
+function catGroup(x, y){
+  return '<g class="lighthouse-cat" transform="translate(' + x + ',' + y + ')" aria-hidden="true" pointer-events="none">' +
+    '<path class="cat-tail" d="M-12 14 Q-24 8 -20 -6" fill="none" stroke="#d9b45b" stroke-width="3" stroke-linecap="round" style="transform-box:fill-box;transform-origin:85% 90%"/>' +
+    '<ellipse cx="0" cy="8" rx="13" ry="11" fill="#141c2e" stroke="#d9b45b" stroke-width="1.5"/>' +
+    '<circle cx="3" cy="-8" r="8.5" fill="#141c2e" stroke="#d9b45b" stroke-width="1.5"/>' +
+    '<path d="M-3 -14 L-5 -22 L1 -16 Z" fill="#141c2e" stroke="#d9b45b" stroke-width="1.2"/>' +
+    '<path d="M8 -15 L11 -23 L13 -15 Z" fill="#141c2e" stroke="#d9b45b" stroke-width="1.2"/>' +
+    '<circle class="cat-eye cat-eye-open" cx="0" cy="-9" r="1.7" fill="#ffb347"/>' +
+    '<circle class="cat-eye cat-eye-open" cx="6" cy="-9" r="1.7" fill="#ffb347"/>' +
+    '<path class="cat-eye cat-eye-shut" d="M-2 -9 Q0 -7 2 -9 M4 -9 Q6 -7 8 -9" fill="none" stroke="#ffb347" stroke-width="1.4" stroke-linecap="round" style="display:none"/>' +
+  '</g>';
+}
+
 var SCENE_SVGS = {
 shore: `<svg id="scene-shore" class="scene-svg" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid slice" role="group" aria-label="The rocky shore below the lighthouse">
   <image href="assets/shore-bg.jpg" x="0" y="0" width="960" height="540" preserveAspectRatio="none"/>
@@ -38,6 +57,7 @@ shore: `<svg id="scene-shore" class="scene-svg" viewBox="0 0 960 540" preserveAs
   <g class="rain rain2" aria-hidden="true">
     <line x1="90" y1="70" x2="84" y2="92"/><line x1="270" y1="150" x2="264" y2="172"/><line x1="450" y1="80" x2="444" y2="102"/><line x1="630" y1="170" x2="624" y2="192"/><line x1="810" y1="90" x2="804" y2="112"/><line x1="180" y1="260" x2="174" y2="282"/><line x1="540" y1="260" x2="534" y2="282"/><line x1="900" y1="180" x2="894" y2="202"/>
   </g>
+  ${catGroup(90, 420)}
   <g class="hotspot" tabindex="0" role="button" data-hotspot="loose-rock" data-cursor="use" data-tip="Shift the Loose Rock" aria-label="Loose rock">
     <!-- NOTE: cy=440 (not 480): the VN card (#vnCard, screen y 638-708)
          covers viewBox y>=478 on the left, so a lower ring is unclickable. -->
@@ -65,9 +85,20 @@ shore: `<svg id="scene-shore" class="scene-svg" viewBox="0 0 960 540" preserveAs
     <circle class="hit" cx="158" cy="319" r="40"/>
     <text class="hot-label" x="158" y="268" text-anchor="middle">Storm sea</text>
   </g>
+  <g class="hotspot" tabindex="0" role="button" data-hotspot="shiplog" data-cursor="inspect" data-tip="Read the Waterlogged Logbook" aria-label="Waterlogged logbook">
+    <circle class="ring" cx="880" cy="450" r="26"/>
+    <circle class="hit" cx="880" cy="450" r="40"/>
+    <text class="hot-label" x="880" y="406" text-anchor="middle">Waterlogged logbook</text>
+  </g>
+  <g class="hotspot" tabindex="0" role="button" data-hotspot="cat" data-cursor="use" data-tip="Pet the Lighthouse Cat" aria-label="Lighthouse cat">
+    <circle class="ring" cx="90" cy="420" r="26"/>
+    <circle class="hit" cx="90" cy="420" r="34"/>
+    <text class="hot-label" x="90" y="376" text-anchor="middle">Lighthouse cat</text>
+  </g>
 </svg>`,
 ground: `<svg id="scene-ground" class="scene-svg" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid slice" role="group" aria-label="The lighthouse ground floor" hidden>
   <image href="assets/ground-bg.jpg" x="0" y="0" width="960" height="540" preserveAspectRatio="none"/>
+  ${catGroup(560, 430)}
   <g class="hotspot" tabindex="0" role="button" data-hotspot="door" data-cursor="use" data-tip="Push the Heavy Door" aria-label="Heavy door">
     <circle class="ring" cx="147" cy="278" r="30"/>
     <circle class="hit" cx="147" cy="278" r="60"/>
@@ -97,6 +128,21 @@ ground: `<svg id="scene-ground" class="scene-svg" viewBox="0 0 960 540" preserve
     <circle class="ring" cx="787" cy="243" r="30"/>
     <circle class="hit" cx="787" cy="243" r="60"/>
     <text class="hot-label" x="787" y="130" text-anchor="middle">Stairs to the study</text>
+  </g>
+  <g class="hotspot" tabindex="0" role="button" data-hotspot="wren-letter" data-cursor="inspect" data-tip="Open Wren's Satchel" aria-label="Wren's satchel">
+    <circle class="ring" cx="240" cy="460" r="26"/>
+    <circle class="hit" cx="240" cy="460" r="40"/>
+    <text class="hot-label" x="240" y="416" text-anchor="middle">Wren's satchel</text>
+  </g>
+  <g class="hotspot" tabindex="0" role="button" data-hotspot="pipe" data-cursor="inspect" data-tip="Look at Bram's Pipe" aria-label="Bram's pipe">
+    <circle class="ring" cx="600" cy="300" r="24"/>
+    <circle class="hit" cx="600" cy="300" r="38"/>
+    <text class="hot-label" x="600" y="256" text-anchor="middle">Bram's pipe</text>
+  </g>
+  <g class="hotspot" tabindex="0" role="button" data-hotspot="cat" data-cursor="use" data-tip="Pet the Lighthouse Cat" aria-label="Lighthouse cat">
+    <circle class="ring" cx="560" cy="430" r="26"/>
+    <circle class="hit" cx="560" cy="430" r="34"/>
+    <text class="hot-label" x="560" y="386" text-anchor="middle">Lighthouse cat</text>
   </g>
 </svg>`,
 study: `<svg id="scene-study" class="scene-svg" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid slice" role="group" aria-label="The keeper's study" hidden>
@@ -169,6 +215,7 @@ study: `<svg id="scene-study" class="scene-svg" viewBox="0 0 960 540" preserveAs
       <circle class="mirror-pivot" cx="630" cy="245" r="3.5"/>
     </g>
   </g>
+  ${catGroup(620, 430)}
   <g class="hotspot" tabindex="0" role="button" data-hotspot="safe" data-cursor="use" data-tip="Open the Wall Safe" aria-label="Wall safe">
     <circle class="ring" cx="120" cy="195" r="30"/>
     <circle class="hit" cx="120" cy="195" r="56"/>
@@ -203,6 +250,16 @@ study: `<svg id="scene-study" class="scene-svg" viewBox="0 0 960 540" preserveAs
     <circle class="ring" cx="735" cy="420" r="30"/>
     <circle class="hit" cx="735" cy="420" r="56"/>
     <text class="hot-label" x="735" y="280" text-anchor="middle">Lamp room door</text>
+  </g>
+  <g class="hotspot" tabindex="0" role="button" data-hotspot="photo" data-cursor="inspect" data-tip="Look at the Old Photograph" aria-label="Old photograph">
+    <circle class="ring" cx="520" cy="430" r="24"/>
+    <circle class="hit" cx="520" cy="430" r="38"/>
+    <text class="hot-label" x="520" y="386" text-anchor="middle">Old photograph</text>
+  </g>
+  <g class="hotspot" tabindex="0" role="button" data-hotspot="cat" data-cursor="use" data-tip="Pet the Lighthouse Cat" aria-label="Lighthouse cat">
+    <circle class="ring" cx="620" cy="430" r="26"/>
+    <circle class="hit" cx="620" cy="430" r="34"/>
+    <text class="hot-label" x="620" y="386" text-anchor="middle">Lighthouse cat</text>
   </g>
 </svg>`,
 lamp: `<svg id="scene-lamp" class="scene-svg" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid slice" role="group" aria-label="The lamp room at the top of the lighthouse" hidden>
@@ -257,6 +314,7 @@ lamp: `<svg id="scene-lamp" class="scene-svg" viewBox="0 0 960 540" preserveAspe
     <path d="M706 428 L724 428 M706 436 L724 436 M706 444 L718 444" style="stroke:#6b5a3a" stroke-width="1.5"/>
     <path d="M698 420 L706 420 L698 428 Z" style="fill:#c9b98f"/>
   </g>
+  ${catGroup(650, 450)}
   <g class="hotspot" tabindex="0" role="button" data-hotspot="lamp" data-cursor="use" data-tip="Light the Great Lamp" aria-label="The great lamp">
     <circle class="ring" cx="497" cy="190" r="34"/>
     <circle class="hit" cx="497" cy="190" r="70"/>
@@ -281,6 +339,16 @@ lamp: `<svg id="scene-lamp" class="scene-svg" viewBox="0 0 960 540" preserveAspe
     <circle class="ring" cx="575" cy="385" r="28"/>
     <circle class="hit" cx="575" cy="385" r="52"/>
     <text class="hot-label" x="575" y="305" text-anchor="middle">Winding mechanism</text>
+  </g>
+  <g class="hotspot" tabindex="0" role="button" data-hotspot="lastlog" data-cursor="inspect" data-tip="Read Bram's Last Log" aria-label="Bram's last log">
+    <circle class="ring" cx="250" cy="450" r="26"/>
+    <circle class="hit" cx="250" cy="450" r="40"/>
+    <text class="hot-label" x="250" y="406" text-anchor="middle">Bram's last log</text>
+  </g>
+  <g class="hotspot" tabindex="0" role="button" data-hotspot="cat" data-cursor="use" data-tip="Pet the Lighthouse Cat" aria-label="Lighthouse cat">
+    <circle class="ring" cx="650" cy="450" r="26"/>
+    <circle class="hit" cx="650" cy="450" r="34"/>
+    <text class="hot-label" x="650" y="406" text-anchor="middle">Lighthouse cat</text>
   </g>
 </svg>`
 };
