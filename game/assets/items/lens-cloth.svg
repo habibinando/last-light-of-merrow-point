@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="lc-cloth" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#a8c4d6"/><stop offset="45%" stop-color="#7a93a8"/>
+      <stop offset="100%" stop-color="#4a6274"/>
+    </linearGradient>
+    <linearGradient id="lc-fold" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#5d7a8e"/><stop offset="50%" stop-color="#8fa9bd"/>
+      <stop offset="100%" stop-color="#546e80"/>
+    </linearGradient>
+  </defs>
+  <!-- folded cloth -->
+  <path d="M12 18 L52 14 L54 50 L14 54 Z" fill="url(#lc-cloth)" stroke="#2e4250" stroke-width="1.6"/>
+  <!-- fold ridges -->
+  <path d="M12 18 L52 14 M13 30 L53 26 M14 42 L54 38" stroke="#3c5566" stroke-width="2" opacity=".6"/>
+  <path d="M22 17 L24 53 M34 16 L36 52" stroke="url(#lc-fold)" stroke-width="3" opacity=".55" fill="none"/>
+  <!-- sheen -->
+  <path d="M16 20 L48 17 L48 24 L16 27 Z" fill="#fff" opacity=".28"/>
+  <!-- stitched edge (gold thread) -->
+  <path d="M15 21 L49 17.5 M51 21 L51 47 M49 50.5 L16 51.5" fill="none" stroke="#f6c453" stroke-width="1.4" stroke-dasharray="3 2.4"/>
+  <!-- embroidered star -->
+  <path d="M33 28 L34.6 32.4 L39.2 32.6 L35.6 35.4 L37 39.8 L33 37.2 L29 39.8 L30.4 35.4 L26.8 32.6 L31.4 32.4 Z" fill="#ffe1a0" stroke="#c77f1f" stroke-width=".8"/>
+  <ellipse cx="33" cy="57" rx="17" ry="2.4" fill="#000" opacity=".35"/>
+</svg>

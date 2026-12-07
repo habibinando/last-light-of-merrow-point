@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="mt-box" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#a84a34"/><stop offset="55%" stop-color="#7a2f1e"/>
+      <stop offset="100%" stop-color="#4d1c10"/>
+    </linearGradient>
+    <linearGradient id="mt-stick" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e8c898"/><stop offset="100%" stop-color="#b98d54"/>
+    </linearGradient>
+    <linearGradient id="mt-tip" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e05a40"/><stop offset="100%" stop-color="#8f1f10"/>
+    </linearGradient>
+  </defs>
+  <!-- matches sticking out behind the box -->
+  <g transform="rotate(-14 32 26)">
+    <rect x="29" y="6" width="5" height="26" rx="2" fill="url(#mt-stick)" stroke="#7a5a34" stroke-width=".8"/>
+    <ellipse cx="31.5" cy="7" rx="3.4" ry="4.4" fill="url(#mt-tip)"/>
+  </g>
+  <g transform="rotate(10 40 26)">
+    <rect x="38" y="8" width="5" height="24" rx="2" fill="url(#mt-stick)" stroke="#7a5a34" stroke-width=".8"/>
+    <ellipse cx="40.5" cy="9" rx="3.4" ry="4.4" fill="url(#mt-tip)"/>
+  </g>
+  <g transform="rotate(-4 22 28)">
+    <rect x="20" y="12" width="5" height="22" rx="2" fill="url(#mt-stick)" stroke="#7a5a34" stroke-width=".8"/>
+    <ellipse cx="22.5" cy="13" rx="3.4" ry="4.4" fill="url(#mt-tip)"/>
+  </g>
+  <!-- box -->
+  <rect x="10" y="30" width="44" height="24" rx="3" fill="url(#mt-box)" stroke="#2a0e06" stroke-width="1.6"/>
+  <!-- label band -->
+  <rect x="10" y="36" width="44" height="12" fill="#f2e3c2" opacity=".92"/>
+  <text x="32" y="45" text-anchor="middle" font-family="Georgia,serif" font-size="8" font-weight="700" fill="#7a2f1e" letter-spacing="1">MATCHES</text>
+  <!-- striker strip -->
+  <rect x="12" y="50" width="40" height="3" rx="1" fill="#241a12"/>
+  <circle cx="16" cy="51.5" r=".7" fill="#4a3a28"/><circle cx="22" cy="51.5" r=".7" fill="#4a3a28"/>
+  <circle cx="28" cy="51.5" r=".7" fill="#4a3a28"/><circle cx="34" cy="51.5" r=".7" fill="#4a3a28"/>
+  <circle cx="40" cy="51.5" r=".7" fill="#4a3a28"/><circle cx="46" cy="51.5" r=".7" fill="#4a3a28"/>
+  <!-- highlight -->
+  <rect x="13" y="32" width="38" height="2.4" rx="1.2" fill="#fff" opacity=".28"/>
+  <ellipse cx="32" cy="57" rx="18" ry="2.4" fill="#000" opacity=".35"/>
+</svg>

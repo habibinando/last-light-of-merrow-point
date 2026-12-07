@@ -1,0 +1,70 @@
+/* ==========================================================================
+   animations.css — keyframes and motion rules.
+   Micro-interaction skill: animate transform/opacity only; enter ease-out,
+   exit ease-in; durations 100–250ms for UI feedback. Ambient loops are
+   slow and purely decorative. Everything stops under reduced motion.
+   ========================================================================== */
+
+/* Scene transitions: fade + a whisper of scale (transform/opacity only) */
+.scene-svg.entering{animation:sceneIn var(--dur-slow) var(--ease-out)}
+@keyframes sceneIn{from{opacity:0;transform:scale(1.015)}to{opacity:1;transform:scale(1)}}
+
+/* Hotspot pulse */
+@keyframes pulse{0%,100%{transform:scale(1);opacity:.95}50%{transform:scale(1.14);opacity:.55}}
+
+/* VN continue chevron */
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+
+/* Selected inventory slot bob */
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+
+/* Compass low-time pulse */
+@keyframes timerPulse{
+  0%,100%{box-shadow:0 0 0 3px rgba(224,112,79,.2),0 0 14px rgba(224,112,79,.4),inset 0 0 14px rgba(0,0,0,.6)}
+  50%{box-shadow:0 0 0 3px rgba(224,112,79,.35),0 0 28px rgba(224,112,79,.7),inset 0 0 14px rgba(0,0,0,.6)}
+}
+
+/* Lamp art breathing glow */
+@keyframes lampPulse{
+  0%,100%{filter:drop-shadow(0 0 12px rgba(255,179,71,.35))}
+  50%{filter:drop-shadow(0 0 26px rgba(255,179,71,.65))}
+}
+
+/* Gears */
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Storm rain (slanted, two layers at different speeds) */
+@keyframes rainfall{from{transform:translateY(-14px)}to{transform:translateY(14px)}}
+
+/* Fog drift */
+@keyframes fogDrift{from{transform:translateX(-20px)}to{transform:translateX(24px)}}
+
+/* Dust motes in the study */
+@keyframes dustFloat{
+  0%,100%{transform:translate(0,0);opacity:.12}
+  50%{transform:translate(7px,-14px);opacity:.5}
+}
+
+/* Spark burst on successful item use */
+@keyframes sparkFly{
+  from{opacity:1;transform:translate(0,0) scale(1) rotate(0deg)}
+  to{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.3) rotate(160deg)}
+}
+
+/* Keypad error shake */
+.shake{animation:shake .4s ease-in-out}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+
+/* Title-screen aurora drift */
+@keyframes auroraDrift{from{transform:translate(0,0)}to{transform:translate(-4%,3%)}}
+
+/* ---------- Reduced motion: everything settles, feedback stays ---------- */
+@media (prefers-reduced-motion: reduce){
+  .hotspot .ring{animation:none}
+  .shake{animation:none}
+  .rain,.rain2,.fog ellipse,.dust circle,.scene-svg.entering,
+  #gearGroup.spinning,.inv-slot.selected svg,.lamp-art,.vn-continue,
+  .timer-compass.low,.overlay-card--title::before{animation:none}
+  .overlay-card::after{transition:none;transform:none}
+  *{transition:none}
+}

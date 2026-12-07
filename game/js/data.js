@@ -1,0 +1,90 @@
+/* ==========================================================================
+   data.js — game data as plain object literals (no fetch: the game must open
+   from file://, where fetch is blocked, and the bounty forbids every
+   network load). This file mirrors game/data/*.json — the JSON files are
+   the human-readable source of the same content; this file is the runtime
+   copy. Keep both in sync when editing.
+   ========================================================================== */
+'use strict';
+
+/* Inventory items (5 slots in the satchel) */
+var ITEMS = {
+  'rusty-key':   { label:'Rusty Key',        icon:'key'     },
+  'oil-can':     { label:'Oil Can',          icon:'can'     },
+  'matches':     { label:'Matches',          icon:'matches' },
+  'winding-key': { label:'Brass Winding Key',icon:'wkey',    short:'Winding Key' },
+  'lens-cloth':  { label:'Lens Cloth',       icon:'cloth'   }
+};
+
+/* AI-generated item icons (Gemini, square JPG, dark navy #0F172A
+   background). Keyed by icon kind from ITEMS[].icon; itemIcon() /
+   itemCursor() pick them up automatically. The detailed SVG set in
+   assets/items/ is backup only and is NOT wired in. 'journal' is the
+   icon for Bram's journal document (a story document, not an inventory
+   item, so it never shows in the satchel). */
+var ICON_FILES = {
+  key: 'rusty-key.jpg',
+  can: 'oil-can.jpg',
+  matches: 'matches.jpg',
+  wkey: 'winding-key.jpg',
+  cloth: 'lens-cloth.jpg',
+  journal: 'journal.jpg'
+};
+
+/* Cursor-sized copies (128px): browsers ignore cursor images larger than
+   128x128, so itemCursor() uses these while the dock shows the 400px art. */
+var ICON_CURSOR_FILES = {
+  key: 'rusty-key-c128.jpg',
+  can: 'oil-can-c128.jpg',
+  matches: 'matches-c128.jpg',
+  wkey: 'winding-key-c128.jpg',
+  cloth: 'lens-cloth-c128.jpg',
+  journal: 'journal-c128.jpg'
+};
+
+/* Scenes: label, svg id (injected by scenes.js), objective text */
+var SCENES = {
+  shore:  { label:'The Shore',       svg:'scene-shore',
+            task:'Find a way through the iron gate.' },
+  ground: { label:'Ground Floor',    svg:'scene-ground',
+            task:'Search the ground floor. Bram kept oil, matches and his journal here.' },
+  study:  { label:'The Study',       svg:'scene-study',
+            task:'Read the journal and the plaque, open the wall safe, then align the three mirrors to reach the lamp room.' },
+  lamp:   { label:'The Lamp Room',   svg:'scene-lamp',
+            task:'Fill the tank, clean the lens, wind the mechanism — then light the lamp.' }
+};
+
+/* Quest milestones for the HUD progress dots (in order) */
+var QUEST_MILESTONES = [
+  { id:'gate',    label:'Open the gate',    flag:'gateOpen' },
+  { id:'safe',    label:'Open the safe',    flag:'safeOpen' },
+  { id:'mirrors', label:'Align the mirrors',flag:'mirrorsAligned' },
+  { id:'lamp',    label:'Light the lamp',   flag:'lampLit' }
+];
+
+/* The three story documents + the two short inscriptions.
+   These are the full texts Wren reads in the game. */
+var STORY = {
+  plaque: {
+    speaker:"Bram's plaque",
+    text:'MERROW POINT — EST. 1897. The year the light first shone over these rocks. A year worth remembering.'
+  },
+  journal: {
+    speaker:"Bram's journal",
+    text:'"The safe\'s code is the year the light first shone — look to the plaque by the shore." Bram\'s hand, shaky but certain.'
+  },
+  letter: {
+    speaker:"Bram's letter",
+    text:'"If you are reading this, the storm has taken me — or the sea has. The light is yours now, whoever you are. Feed her oil, keep her lens clean, and never let her sleep." The letter was never sent.'
+  },
+  notes: {
+    speaker:"Bram's notes",
+    text:'"Wind the mechanism until the gears sing — one firm turn of the key, no more. The lens must be clean or the light will scatter. Oil first, always oil first." Bram\'s hand, careful as ever.'
+  }
+};
+
+/* Opening / ambient narration */
+var DIALOGUE = {
+  intro:'Rain hammers the rocks. Somewhere out at sea, ships are feeling their way through the dark — and the light that should guide them is dead.',
+  begin:'The gate is locked and the lamp is dead. Bram is gone. But the night is mine — and dawn is coming.'
+};
