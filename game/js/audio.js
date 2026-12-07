@@ -7,7 +7,7 @@
    ========================================================================== */
 'use strict';
 
-var audioCtx = null, windNodes = null, muted = false, masterGain = null;
+var audioCtx = null, windNodes = null, muted = false, masterGain = null, volume = 1;
 
 function ensureAudio(){
   if(audioCtx) return;
@@ -17,7 +17,7 @@ function ensureAudio(){
     audioCtx = new AC();
     /* Master gain: the single volume tap for the whole game. */
     masterGain = audioCtx.createGain();
-    masterGain.gain.value = muted ? 0 : 1;
+    masterGain.gain.value = muted ? 0 : volume;
     masterGain.connect(audioCtx.destination);
     window.__masterGain = masterGain;
     startWind();
@@ -70,9 +70,18 @@ function setMuted(m){
   muted = m;
   /* The master gain is the mute switch now: the wind gain stays at its
      level (the LFO still breathes through it) but nothing reaches the
-     speakers while the master sits at 0. */
-  if(masterGain) masterGain.gain.value = muted ? 0 : 1;
+     speakers while the master sits at 0. Un-muting restores the
+     slider's level, not full blast. */
+  if(masterGain) masterGain.gain.value = muted ? 0 : volume;
   $('muteBtn').textContent = muted ? 'Sound: off' : 'Sound: on';
   $('muteBtn').setAttribute('aria-pressed', String(muted));
   $('titleMuteBtn').textContent = muted ? 'Sound: off' : 'Sound: on';
+}
+
+/* Granular volume (Gemini v4 P2): the slider in Night Settings drives
+   this level, 0–1. Safe before the audio context exists — the value is
+   kept and applied when ensureAudio() builds the master gain. */
+function setVolume(v){
+  volume = Math.max(0, Math.min(1, Number(v) || 0));
+  if(masterGain) masterGain.gain.value = muted ? 0 : volume;
 }

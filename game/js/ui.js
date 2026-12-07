@@ -401,7 +401,23 @@ function stopTimer(){ if(state.timerId){ clearInterval(state.timerId); state.tim
    ========================================================================== */
 
 /* Player-chosen access preferences (persist for the whole visit). */
-var a11yPrefs = { textSize:'normal', highContrast:false, reducedMotion:false, untimed:false };
+var a11yPrefs = { textSize:'normal', highContrast:false, reducedMotion:false, untimed:false, volume:100 };
+
+/* Remembered choices (Gemini v4 P1): load whatever the guarded store
+   (state.js) still holds and validate every field — a bad or partial
+   record falls back to the defaults above. The untimed mode is also
+   handed to the live clock here, so a remembered choice is already in
+   force when the night begins (resetGame re-applies it on replays). */
+(function loadPrefs(){
+  if(typeof prefsRead !== 'function') return;
+  var saved = prefsRead() || {};
+  if(['normal','large','extra'].indexOf(saved.textSize) !== -1) a11yPrefs.textSize = saved.textSize;
+  if(typeof saved.highContrast === 'boolean') a11yPrefs.highContrast = saved.highContrast;
+  if(typeof saved.reducedMotion === 'boolean') a11yPrefs.reducedMotion = saved.reducedMotion;
+  if(typeof saved.untimed === 'boolean') a11yPrefs.untimed = saved.untimed;
+  if(typeof saved.volume === 'number' && saved.volume >= 0 && saved.volume <= 100) a11yPrefs.volume = saved.volume;
+  if(a11yPrefs.untimed && typeof state !== 'undefined') state.untimed = true;
+})();
 
 /* Reduced motion is on when the player asked for it here OR the system
    asked for it (prefers-reduced-motion). The typewriter and the sparkles
@@ -447,6 +463,13 @@ function a11yApply(){
       img.style.transform = '';
     });
   }
+  var vs = $('volumeSlider');
+  if(vs){ vs.value = String(a11yPrefs.volume); }
+  var vv = $('volumeValue');
+  if(vv){ vv.textContent = a11yPrefs.volume + '%'; }
+  /* Remember the choices on this device (guarded storage in state.js);
+     a restricted store silently keeps the in-memory copy instead. */
+  if(typeof prefsWrite === 'function') prefsWrite(a11yPrefs);
 }
 
 function setTextSize(size){
@@ -463,6 +486,33 @@ function setUntimed(on){
   a11yPrefs.untimed = !!on;
   a11yApply();
   if(typeof setUntimedMode === 'function') setUntimedMode(a11yPrefs.untimed);
+}
+
+/* Granular volume (Gemini v4 P2): 0–100 from the slider, kept on the
+   prefs so it is remembered with everything else. */
+function setVolumePct(p){
+  p = Math.max(0, Math.min(100, Math.round(Number(p) || 0)));
+  a11yPrefs.volume = p;
+  if(typeof setVolume === 'function') setVolume(p / 100);
+  a11yApply();
+}
+
+/* The volume row is built here at runtime (the settings markup is
+   static HTML) and tucked in before the Keyboard row, so the slider
+   sits with the other Night Settings instead of trailing the panel. */
+function buildVolumeRow(){
+  var grid = document.querySelector('#settingsOverlay .settings-grid');
+  if(!grid || $('volumeSlider')) return;
+  var row = document.createElement('div');
+  row.className = 'setting-row';
+  row.innerHTML = '<label class="setting-label" for="volumeSlider">Volume</label>' +
+    '<input type="range" id="volumeSlider" min="0" max="100" step="5" value="100" aria-describedby="volumeValue">' +
+    '<span class="setting-hint" id="volumeValue">100%</span>';
+  var kb = grid.querySelector('.kbd-help');
+  var anchor = kb ? kb.closest('.setting-row') : null;
+  if(anchor) grid.insertBefore(row, anchor); else grid.appendChild(row);
+  var slider = $('volumeSlider');
+  slider.addEventListener('input', function(){ setVolumePct(Number(slider.value)); });
 }
 
 function openSettings(){ openDialog('settingsOverlay'); }
@@ -490,6 +540,8 @@ function togglePause(){
 /* Wire every settings control. Runs at script load (the scripts sit at
    the end of <body>, so the static markup is already there). */
 function wireA11y(){
+  buildVolumeRow();
+  if(typeof setVolume === 'function') setVolume(a11yPrefs.volume / 100);
   a11yApply();
   var sb = $('settingsBtn');
   if(sb) sb.addEventListener('click', function(){ ensureAudio(); playClick(); openSettings(); });

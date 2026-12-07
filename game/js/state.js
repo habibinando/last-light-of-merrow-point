@@ -39,3 +39,28 @@ var NAV = {
             { to:'lamp',   label:'Lamp Room',    when:function(){ return state.flags.mirrorsAligned; } } ],
   lamp:   [ { to:'study',  label:'Study',        when:function(){ return true; } } ]
 };
+
+/* ==========================================================================
+   Guarded preferences store (Gemini v4 P1). The settings panel remembers
+   the player's choices (text size, contrast, motion, timer mode, volume)
+   on this device — but localStorage is off-limits when the browser
+   restricts it (privacy extensions, sandboxed iframes): a bare setItem
+   would throw and could kill the night. Every read and write therefore
+   goes through try/catch and falls back to a plain in-memory object, so
+   the game behaves exactly the same with storage available or not.
+   `prefsMemory` is always kept in step with the last write, so the
+   fallback answers with the player's latest choices, not stale ones.
+   ========================================================================== */
+var PREFS_KEY = 'merrow-point-prefs';
+var prefsMemory = {};
+function prefsRead(){
+  try{
+    var raw = window.localStorage.getItem(PREFS_KEY);
+    return raw ? JSON.parse(raw) : {};
+  }catch(e){ return prefsMemory; }
+}
+function prefsWrite(prefs){
+  prefsMemory = prefs || {};
+  try{ window.localStorage.setItem(PREFS_KEY, JSON.stringify(prefsMemory)); }
+  catch(e){ /* storage restricted: the memory copy above already holds it */ }
+}

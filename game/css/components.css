@@ -168,6 +168,17 @@ button.inv-slot{font-family:var(--font-ui)}
   opacity:.95;animation:pulse 1.6s ease-in-out infinite;
 }
 .hotspot:hover .ring,.hotspot:focus-visible .ring{stroke:var(--color-amber-soft);stroke-width:4;filter:drop-shadow(0 0 6px rgba(255,179,71,.8))}
+/* The cat sits on dark photo ground in Shore/Ground, so her ring gets
+   a stronger focus treatment than the generic hotspot ring: a steady,
+   bright, thick outline plus her name, so keyboard players can find
+   her at a glance. This beats the .done dimming too (higher
+   specificity), so a focused cat always reads as focused. */
+.hotspot[data-hotspot="cat"]:focus-visible .ring{
+  stroke:#ffd98a;stroke-width:6;opacity:1;animation:none;
+  filter:drop-shadow(0 0 10px rgba(255,217,138,.95)) drop-shadow(0 0 3px rgba(255,255,255,.6));
+}
+.hotspot[data-hotspot="cat"]:focus-visible .hot-label{display:block}
+#volumeSlider{width:190px;accent-color:var(--color-amber)}
 .hotspot .hot-label{display:none}
 .hotspot.lit .ring{stroke:var(--color-good);opacity:.9}
 .hotspot.done .ring{opacity:.15;animation:none}
@@ -332,3 +343,4 @@ button.inv-slot{font-family:var(--font-ui)}
 }
 #pauseBtn:disabled{opacity:.45;cursor:not-allowed}
 html.a11y-hc .hotspot:focus-visible .ring{stroke:#ffd98a;stroke-width:5}
+html.a11y-hc .hotspot[data-hotspot="cat"]:focus-visible .ring{stroke:#fff3c4;stroke-width:7}
