@@ -1,437 +1,697 @@
 /* ==========================================================================
-   puzzles.js — hotspot logic, mirror puzzle, safe keypad, hints, win/lose,
-   reset. Gameplay is unchanged from the verified single-file build:
-   the same puzzle chain, the same gating, the same state machine.
-   Story texts come from STORY (data.js).
+   puzzles.js — every rule that makes the lighthouse winnable.
+   This module owns the puzzle chain, the safe, the mirrors, the lamp,
+   the dawn countdown and the full reset. It never touches the network
+   and never reads a file: all state lives in state.js, all words in
+   data.js, all pictures in scenes.js, all sound in audio.js, all chrome
+   (dialogs, toasts, inventory slots, tooltips) in ui.js. What this file
+   does is decide: what happens when Wren touches something, and when
+   the night is won or lost.
    ========================================================================== */
 'use strict';
 
-/* ---------- Hotspot logic ---------- */
-function wrongItemMsg(itemLabel, target){
-  return 'The ' + itemLabel + ' does not fit ' + target + '. It stays in the satchel.';
-}
-function useHotspot(id){
-  if(state.status !== 'playing') return;
-  state.clicks++;
-  window._lastHot = document.querySelector('[data-hotspot="' + id + '"]');
-  var sel = state.selected;
-  var F = state.flags;
+/* Timers this module owns. winDelayTimer holds the short pause between
+   the lamp catching and the win card appearing, so a quick restart can
+   still cancel it. toastHideTimer hides the pickup toast again. */
+var winDelayTimer = null;
+var toastHideTimer = null;
 
-  function needItem(itemId, target, done){
-    if(sel === itemId){
-      done();
-      removeItem(itemId);
-      return true;
-    }
-    if(sel){
-      say('Wren', wrongItemMsg(ITEMS[sel].label, target));
-      playError();
-      return true;
-    }
-    return false;
+/* The safe's keypad entry, kept as plain text while the player types. */
+var safeEntry = '';
+
+/* ------------------------------------------------------------------ */
+/* small helpers                                                       */
+/* ------------------------------------------------------------------ */
+
+/* The hotspot element for an id, or null when it is not on screen. */
+function hotspotEl(id){
+  return document.querySelector('[data-hotspot="' + id + '"]');
+}
+
+/* Refresh every piece of chrome that mirrors the state: the satchel,
+   the quest dots, the travel buttons and the countdown. Cheap and
+   idempotent, so call it after any flag or inventory change. */
+function afterChange(){
+  renderInventory();
+  refreshQuestDots();
+  refreshTravel();
+  updateTimer();
+}
+
+/* Toast: a short pickup line at the bottom of the screen. */
+function toastNote(line){
+  var box = document.getElementById('toast');
+  if(!box) return;
+  box.textContent = line;
+  box.classList.add('show');
+  if(toastHideTimer) clearTimeout(toastHideTimer);
+  toastHideTimer = setTimeout(function(){
+    box.classList.remove('show');
+    toastHideTimer = null;
+  }, 2600);
+}
+
+/* Give the player an item (once) and take one away again. Taking also
+   drops the selection and the item cursor, because the thing in hand
+   is gone. */
+function giveItem(id){
+  if(state.inventory.indexOf(id) === -1) state.inventory.push(id);
+  renderInventory();
+}
+function takeItem(id){
+  var at = state.inventory.indexOf(id);
+  if(at !== -1) state.inventory.splice(at, 1);
+  if(state.selected === id){
+    state.selected = null;
+    document.body.style.cursor = '';
   }
+  renderInventory();
+}
 
-  switch(id){
-    case 'loose-rock':
-      if(!F.rockMoved){
-        F.rockMoved = true;
-        addItem('rusty-key');
-        document.querySelector('[data-hotspot="loose-rock"]').classList.add('done');
-        setHotspotLabel('loose-rock', 'Loose rock (searched)');
-        say('Wren', 'Under the loose rock — a rusty key, cold as the sea. Bram must have hidden it here. The gate will not stop us now.');
-      } else {
-        say('Wren', 'Only damp sand under the rock now. The key is already in my satchel.');
-      }
-      break;
-    case 'plaque':
-      F.plaqueRead = true;
-      say(STORY.plaque.speaker, STORY.plaque.text);
-      break;
-    case 'gate':
-      if(F.gateOpen){
-        say('Wren', 'The gate stands open, creaking in the wind. The lighthouse door is just ahead.');
-        break;
-      }
-      if(needItem('rusty-key', 'the iron gate', function(){
-        F.gateOpen = true;
-        playSuccess();
-        document.querySelector('[data-hotspot="gate"]').classList.add('lit');
-        setHotspotLabel('gate', 'Iron gate (open)');
-        renderNav();
-        say('Wren', 'The rusty key turns with a scream of old iron — and the gate swings open. The lighthouse is ours to enter.');
-      })) break;
-      say('Wren', 'An iron gate, locked tight, rusted by a hundred storms. There must be a key somewhere close by.');
-      break;
-    case 'boat':
-      say('Wren', 'A beached rowboat, its paint long gone. Whoever rowed it here left in a hurry — or never left at all.');
-      break;
-    case 'sea':
-      say('Wren', 'Waves hammer the rocks below. Somewhere out there, ships are steering blind. We do not have all night.');
-      break;
-    case 'door':
-      say('Wren', 'A heavy iron door, rusted by a hundred storms. It is not locked — it only needs a shoulder. (The stairs inside lead up to the study.)');
-      break;
-    case 'oil-can':
-      if(hasItem('oil-can') || F.oilFilled){
-        say('Wren', 'The oil can is already mine. The tank upstairs is thirsty for it.');
-      } else {
-        addItem('oil-can');
-        setHotspotLabel('oil-can', 'Oil can (taken)');
-        say('Wren', 'A battered oil can, still half full. Bram kept his lamp fed — I will do the same.');
-      }
-      break;
-    case 'matches':
-      if(hasItem('matches')){
-        say('Wren', 'Matches, safe in the satchel. One spark is all the lamp will need.');
-      } else {
-        addItem('matches');
-        setHotspotLabel('matches', 'Box of matches (taken)');
-        say('Wren', 'A box of matches, dry as bone. Careful with these — they are the last light in this house.');
-      }
-      break;
-    case 'journal':
-      F.journalRead = true;
-      say(STORY.journal.speaker, STORY.journal.text);
-      break;
-    case 'stairs':
-      showScene('study');
-      say('Wren', 'Up the winding stairs, past the smell of oil and rain. Bram\'s study waits at the top.');
-      break;
-    case 'safe':
-      if(F.safeOpen){
-        say('Wren', 'The safe hangs open and empty. Its brass winding key and lens cloth are already in my satchel.');
-      } else if(!(F.journalRead && F.plaqueRead)){
-        playError();
-        say('Wren', 'Four brass dials — but the code is a riddle I have not solved. Bram\'s journal and the bronze plaque by the shore both speak of a year. I should read them first.');
-      } else {
-        openSafe();
-      }
-      break;
-    case 'mirror1': case 'mirror2': case 'mirror3':
-      rotateMirror(id.replace('mirror','m'));
-      break;
-    case 'desk':
-      say('Wren', 'Charts of the coast, a cold cup of tea, and a pencil worn to a stub. Bram left in the middle of his work.');
-      break;
-    case 'letter':
-      say(STORY.letter.speaker, STORY.letter.text);
-      break;
-    case 'chart':
-      say('Wren', 'A sodden chart of the coast, pricked with pins. One route is marked in red: a ship steering for Merrow Point through tonight\'s storm. Bram was expecting her.');
-      break;
-    case 'notes':
-      say(STORY.notes.speaker, STORY.notes.text);
-      break;
-    case 'lampdoor':
-      if(F.mirrorsAligned){
-        showScene('lamp');
-        say('Wren', 'The lamp room. The great lamp stands dark above the storm — but now I know how to wake it.');
-      } else {
-        say('Wren', 'The lamp-room door will not budge. Something in the wall holds it — the mirrors, perhaps. They catch the light strangely.');
-      }
-      break;
-    case 'tank':
-      if(F.oilFilled){
-        say('Wren', 'The tank is full, oil gleaming at the brim. Ready.');
-        break;
-      }
-      if(needItem('oil-can', 'the oil tank', function(){
-        F.oilFilled = true;
-        playSuccess();
-        var lv = $('tankLevel');
-        if(lv){ lv.setAttribute('width', '66'); }
-        document.querySelector('[data-hotspot="tank"]').classList.add('lit');
-        say('Wren', 'Oil glugs into the tank until it is full. One part done.');
-      })) break;
-      say('Wren', 'The oil tank is bone dry. No oil, no flame — I need to bring oil up here.');
-      break;
-    case 'lens':
-      if(F.lensClean){
-        say('Wren', 'The lens gleams now, every facet clear. It is ready to throw light for miles.');
-        break;
-      }
-      if(needItem('lens-cloth', 'the dirty lens', function(){
-        F.lensClean = true;
-        playSuccess();
-        document.querySelector('[data-hotspot="lens"]').classList.add('lit');
-        say('Wren', 'Salt and soot wipe away, facet by facet, until the great lens shines like a held breath.');
-      })) break;
-      say('Wren', 'The Fresnel lens is filmed with salt and soot. Light would only scatter through it — it needs a proper cloth.');
-      break;
-    case 'mechanism':
-      if(F.mechanismWound){
-        say('Wren', 'The mechanism ticks steadily, wound tight. The lamp can turn now.');
-        break;
-      }
-      if(needItem('winding-key', 'the winding mechanism', function(){
-        F.mechanismWound = true;
-        playSuccess();
-        var gr = $('gearGroup');
-        if(gr){ gr.classList.add('spinning'); }
-        document.querySelector('[data-hotspot="mechanism"]').classList.add('lit');
-        say('Wren', 'The brass key turns, gears catch, and the whole mechanism wakes with a slow, steady tick.');
-      })) break;
-      say('Wren', 'The winding mechanism is seized. It needs its brass key — the lamp cannot turn without it.');
-      break;
-    case 'lamp':
-      if(F.lampLit){
-        say('Wren', 'The lamp burns bright and steady. Merrow Point is awake again.');
-        break;
-      }
-      var missing = [];
-      if(!F.oilFilled) missing.push('oil in the tank');
-      if(!F.lensClean) missing.push('a clean lens');
-      if(!F.mechanismWound) missing.push('a wound mechanism');
-      if(missing.length){
-        playError();
-        say('Wren', 'Not yet. The lamp still needs ' + missing.join(', ') + ' before it can burn.');
-        break;
-      }
-      if(needItem('matches', 'the great lamp', function(){ lightLamp(); })) break;
-      say('Wren', 'The lamp is ready — tank full, lens clean, mechanism wound. All it needs now is a spark.');
-      break;
+/* Rename a hotspot after the player changes it ("Loose rock" becomes
+   "Loose rock (searched)"), in its label and in its hover tip alike. */
+function renameHotspot(id, label){
+  if(typeof setHotspotLabel === 'function'){ setHotspotLabel(id, label); return; }
+  var el = hotspotEl(id);
+  if(!el) return;
+  el.setAttribute('aria-label', label);
+  el.setAttribute('data-tip', label);
+}
+function markHotspot(id, cls){
+  var el = hotspotEl(id);
+  if(el) el.classList.add(cls);
+}
+
+/* ------------------------------------------------------------------ */
+/* countdown: the dawn clock                                           */
+/* ------------------------------------------------------------------ */
+
+/* mm:ss for the compass timer. */
+function clockText(seconds){
+  var m = Math.floor(seconds / 60);
+  var s = seconds % 60;
+  return (m < 10 ? '0' + m : '' + m) + ':' + (s < 10 ? '0' + s : '' + s);
+}
+
+/* Paint the countdown and swing the compass needle with it. Called on
+   every tick and after every reset, so the dial is never stale. */
+function updateTimer(){
+  var dial = document.getElementById('timer');
+  if(dial) dial.textContent = clockText(state.remaining);
+  var needle = document.getElementById('compassNeedle');
+  if(needle){
+    var done = 1 - state.remaining / DAWN_SECONDS;
+    needle.style.transform = 'rotate(' + (done * 360) + 'deg)';
   }
-  updateQuestDots();
 }
 
-/* Win-overlay timer handle: the win overlay appears 2.4s after the lamp
-   lights, so the handle must be cancellable — if the player restarts
-   inside that window, resetGame() cancels it (see below). Without the
-   cancel, the overlay would pop back over the freshly reset game. */
-var winTimer = null;
-
-function lightLamp(){
-  state.flags.lampLit = true;
-  state.flags.won = true;
-  state.status = 'won';
-  stopTimer();
-  playLampSwell();
-  var lampSvg = $('scene-lamp');
-  if(lampSvg) lampSvg.classList.add('dawn');
-  var shade = $('lampShade');
-  if(shade) shade.setAttribute('opacity', '0');
-  var bulb = $('lampBulb');
-  if(bulb){ bulb.style.setProperty('fill','var(--amber)'); bulb.setAttribute('opacity','0.9'); }
-  var glow = $('glowCircle');
-  if(glow) glow.setAttribute('opacity','0.9');
-  var bl = $('beamLeft'), br = $('beamRight');
-  if(bl) bl.setAttribute('opacity','0.45');
-  if(br) br.setAttribute('opacity','0.45');
-  var elapsed = DAWN_SECONDS - state.remaining;
-  $('winTime').textContent = fmtTime(elapsed);
-  $('winClicks').textContent = String(state.clicks);
-  $('winHints').textContent = String(state.hints);
-  /* Guarded: the overlay only opens while the run is still won — a
-     restart inside the 2.4s window cancels this timer (resetGame) and
-     the guard below stops a stale show even if the timer fired late. */
-  winTimer = setTimeout(function(){
-    winTimer = null;
-    if(state.status === 'won') openDialog('winOverlay');
-  }, 2400);
-  say('Wren', 'The match flares — and the great lamp catches, roaring to life. Light sweeps the sea!');
-  updateQuestDots();
+/* One tick of the dawn clock, driven by the wall clock so hiding the
+   tab cannot pause the night. */
+function tickClock(){
+  var spent = Math.floor((Date.now() - state.startTime) / 1000);
+  state.remaining = Math.max(0, DAWN_SECONDS - spent);
+  updateTimer();
+  if(state.remaining <= 0) endByDawn();
 }
 
-/* ---------- Mirrors ---------- */
-function applyMirrorAngles(){
-  Object.keys(state.mirrors).forEach(function(k){
-    var el = $('mirror' + k.slice(1));
-    if(!el) return;
-    var c = MIRROR_CENTER[k];
-    /* Only the thin gold rotor turns now — the oval frame stays fixed so it
-       keeps hugging the painted gilt frame behind it. Fallback: rotate the
-       whole group if a rotor is ever missing. */
-    var rotor = el.querySelector('.mirror-rotor');
-    if(rotor) rotor.setAttribute('transform', 'rotate(' + state.mirrors[k] + ' ' + c[0] + ' ' + c[1] + ')');
-    else el.setAttribute('transform', 'rotate(' + state.mirrors[k] + ' ' + c[0] + ' ' + c[1] + ')');
-    el.classList.toggle('aligned', state.mirrors[k] === MIRROR_TARGET[k]);
+/* Begin the twenty minutes. Safe to call again: an old ticker dies. */
+function startTimer(){
+  if(state.timerId) clearInterval(state.timerId);
+  state.startTime = Date.now();
+  state.remaining = DAWN_SECONDS;
+  state.timerId = setInterval(tickClock, 250);
+  updateTimer();
+}
+
+/* Dawn arrives with the lamp still dark: the ship is lost. */
+function endByDawn(){
+  if(state.timerId){ clearInterval(state.timerId); state.timerId = null; }
+  state.status = 'lost';
+  playError();
+  showCard('loseOverlay', 'loseAgainBtn');
+}
+
+/* Show an overlay card and put keyboard focus inside it. */
+function showCard(cardId, focusId){
+  var card = document.getElementById(cardId);
+  if(!card) return;
+  if(typeof openDialog === 'function'){ openDialog(cardId); return; }
+  card.hidden = false;
+  var target = focusId ? document.getElementById(focusId) : card.querySelector('button');
+  if(target) target.focus();
+}
+
+/* Hide an overlay card again. */
+function hideCard(cardId){
+  var card = document.getElementById(cardId);
+  if(!card) return;
+  if(typeof closeDialog === 'function'){ closeDialog(cardId); return; }
+  card.hidden = true;
+}
+
+/* ------------------------------------------------------------------ */
+/* quest dots and travel buttons                                       */
+/* ------------------------------------------------------------------ */
+
+/* Light the quest dots for every milestone already reached. */
+function refreshQuestDots(){
+  var dots = document.querySelectorAll('#questDots .qdot');
+  QUEST_MILESTONES.forEach(function(step, i){
+    if(dots[i]) dots[i].classList.toggle('done', !!state.flags[step.flag]);
   });
-  updateMirrorBeams();
 }
-function updateMirrorBeams(){
-  var m1ok = state.mirrors.m1 === MIRROR_TARGET.m1;
-  var m2ok = state.mirrors.m2 === MIRROR_TARGET.m2;
-  var m3ok = state.mirrors.m3 === MIRROR_TARGET.m3;
-  var s0 = $('beamS0'), s1 = $('beamS1'), s2 = $('beamS2'), s3 = $('beamS3');
-  if(s0) s0.setAttribute('class', 'beam dim');
-  if(s1) s1.setAttribute('class', 'beam' + (m1ok ? ' lit' : ''));
-  if(s2) s2.setAttribute('class', 'beam' + (m1ok && m2ok ? ' lit' : ''));
-  if(s3) s3.setAttribute('class', 'beam' + (m1ok && m2ok && m3ok ? ' lit' : ''));
-  var dr = $('doorReceiver');
-  if(dr) dr.setAttribute('opacity', (m1ok && m2ok && m3ok) ? '1' : '0');
+
+/* Rebuild the travel buttons for the current scene from the NAV graph,
+   honouring each move's `when` rule. */
+function renderNav(){
+  var row = document.getElementById('navRow');
+  if(!row) return;
+  row.innerHTML = '';
+  NAV[state.scene].forEach(function(move){
+    if(!move.when()) return;
+    var btn = document.createElement('button');
+    btn.textContent = move.label;
+    btn.addEventListener('click', function(){
+      ensureAudio();
+      playClick();
+      showScene(move.to);
+    });
+    row.appendChild(btn);
+  });
 }
-function rotateMirror(key){
-  if(state.flags.mirrorsAligned) { say('Wren','The mirrors are already aligned. Their light holds the lamp-room door open.'); return; }
-  state.mirrors[key] = (state.mirrors[key] + 90) % 360;
-  applyMirrorAngles();
-  playClick();
-  var names = {m1:'first', m2:'second', m3:'third'};
-  var correct = state.mirrors[key] === MIRROR_TARGET[key];
-  var hot = document.querySelector('[data-hotspot="mirror' + key.slice(1) + '"]');
-  if(hot) hot.classList.toggle('lit', correct);
-  if(correct){
-    playChime();
-    say('Wren', 'The ' + names[key] + ' mirror clicks into place — and a warm beam of light runs from it toward the lamp-room door.');
-  } else {
-    say('Wren', 'The ' + names[key] + ' mirror turns with a soft click. Its light still falls wrong.');
-  }
-  checkMirrors();
+
+/* Travel buttons again, after a flag opened or closed a way. */
+function refreshTravel(){
+  if(typeof renderNav === 'function' && renderNav !== refreshTravel) renderNav();
 }
-function checkMirrors(){
-  var ok = Object.keys(MIRROR_TARGET).every(function(k){ return state.mirrors[k] === MIRROR_TARGET[k]; });
-  if(ok && !state.flags.mirrorsAligned){
+
+/* ------------------------------------------------------------------ */
+/* mirrors: turning, beams, the door to the lamp room                  */
+/* ------------------------------------------------------------------ */
+
+/* Turn the painted rotor of one mirror to the angle the state holds.
+   CSS rotation about the painted mirror's centre, so any transform
+   the scene markup already carries is left alone. */
+function applyMirrorAngles(){
+  var keys = ['m1', 'm2', 'm3'];
+  keys.forEach(function(key, i){
+    var rotor = document.querySelector('#mirror' + (i + 1) + ' .mirror-rotor');
+    if(!rotor) return;
+    var c = MIRROR_CENTER[key];
+    rotor.style.transformBox = 'view-box';
+    rotor.style.transformOrigin = c[0] + 'px ' + c[1] + 'px';
+    rotor.style.transform = 'rotate(' + state.mirrors[key] + 'deg)';
+  });
+  refreshBeams();
+}
+
+/* Light the beams for the mirrors that sit on target, open the way
+   when all three agree, and darken everything again when one drifts. */
+function refreshBeams(){
+  var hit = {
+    m1: state.mirrors.m1 === MIRROR_TARGET.m1,
+    m2: state.mirrors.m2 === MIRROR_TARGET.m2,
+    m3: state.mirrors.m3 === MIRROR_TARGET.m3
+  };
+  var names = ['mirror1', 'mirror2', 'mirror3'];
+  names.forEach(function(name, i){
+    var el = document.getElementById(name);
+    if(el) el.classList.toggle('aligned', !!hit['m' + (i + 1)]);
+  });
+  setBeam('beamS1', hit.m1);
+  setBeam('beamS2', hit.m2);
+  var all = hit.m1 && hit.m2 && hit.m3;
+  setBeam('beamS3', all);
+  var recv = document.getElementById('doorReceiver');
+  if(recv) recv.setAttribute('opacity', all ? '1' : '0');
+  var door = hotspotEl('lampdoor');
+  if(door) door.classList.toggle('lit', all);
+  if(all && !state.flags.mirrorsAligned){
     state.flags.mirrorsAligned = true;
     playSuccess();
-    document.querySelector('[data-hotspot="lampdoor"]').classList.add('lit');
-    renderNav();
-    say('Wren', 'All three mirrors align! Light races along the wall — and the lamp-room door swings open with a sigh.');
+    afterChange();
+  } else if(!all && state.flags.mirrorsAligned){
+    state.flags.mirrorsAligned = false;
+    afterChange();
   }
-  updateQuestDots();
 }
 
-/* ---------- Safe keypad ---------- */
-var keypadEntry = '';
-function openSafe(){
-  if(!(state.flags.journalRead && state.flags.plaqueRead)) return;
-  keypadEntry = '';
-  renderKeypadDisplay();
-  $('keypadMsg').textContent = '';
-  $('keypadMsg').classList.remove('err');
-  /* Focus enters the dialog (and Tab is trapped inside it); closing
-     returns focus to the safe hotspot. See ui.js openDialog. */
-  openDialog('safeOverlay');
+/* One light-beam segment, lit or dark. */
+function setBeam(id, lit){
+  var seg = document.getElementById(id);
+  if(seg) seg.classList.toggle('lit', !!lit);
 }
-function renderKeypadDisplay(){
-  var shown = '';
-  for(var i=0;i<4;i++){ shown += (i < keypadEntry.length ? keypadEntry[i] : '_') + (i<3 ? ' ' : ''); }
-  $('keypadDisplay').textContent = shown;
+
+/* Spin one mirror a quarter turn and see where the light falls now. */
+function turnMirror(key){
+  state.mirrors[key] = (state.mirrors[key] + 90) % 360;
+  applyMirrorAngles();
 }
+
+/* ------------------------------------------------------------------ */
+/* the wall safe and its brass keypad                                  */
+/* ------------------------------------------------------------------ */
+
+/* Build the keypad once: ten digit keys, a clear key and an enter key.
+   The keys are plain buttons, so the focus trap and the screen reader
+   treat them like any other control. */
 function buildKeypad(){
-  var pad = $('keypad');
-  pad.innerHTML = '';
-  ['1','2','3','4','5','6','7','8','9','C','0','E'].forEach(function(k){
+  var pad = document.getElementById('keypad');
+  if(!pad || pad.children.length) return;
+  var keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'Clear', '0', 'Enter'];
+  keys.forEach(function(k){
     var b = document.createElement('button');
     b.type = 'button';
     b.className = 'btn';
-    b.textContent = k === 'C' ? 'Clear' : (k === 'E' ? 'Enter' : k);
-    if(k === 'C' || k === 'E') b.classList.add('key-fn');
+    b.textContent = k;
     b.addEventListener('click', function(){
-      if(state.status !== 'playing') return;
-      ensureAudio(); playClick();
-      if(k === 'C'){ keypadEntry = ''; renderKeypadDisplay(); $('keypadMsg').textContent = ''; return; }
-      if(k === 'E'){
-        if(keypadEntry.length !== 4){ $('keypadMsg').textContent = 'Four digits, keeper.'; return; }
-        if(keypadEntry === SAFE_CODE && state.flags.journalRead && state.flags.plaqueRead){
-          state.flags.safeOpen = true;
-          playSuccess();
-          var sl = $('safeLockLight');
-          if(sl) sl.style.setProperty('fill', 'var(--good)');
-          setHotspotLabel('safe', 'Wall safe (open)');
-          addItem('winding-key');
-          addItem('lens-cloth');
-          closeDialog('safeOverlay');
-          say('Wren', 'The safe clicks open! Inside: a brass winding key and a soft lens cloth. Bram thought of everything.');
-          updateQuestDots();
-        } else {
-          playError();
-          $('keypadMsg').textContent = 'Wrong code. The dials refuse to turn.';
-          $('keypadMsg').classList.add('err');
-          var card = $('safeCard');
-          card.classList.remove('shake');
-          void card.offsetWidth;
-          card.classList.add('shake');
-          keypadEntry = '';
-          renderKeypadDisplay();
-        }
-        return;
-      }
-      if(keypadEntry.length < 4){ keypadEntry += k; renderKeypadDisplay(); }
+      ensureAudio();
+      if(k === 'Enter'){ pressKeypadEnter(); return; }
+      if(k === 'Clear'){ safeEntry = ''; keypadNote(''); return; }
+      pressKeypadDigit(k);
     });
     pad.appendChild(b);
   });
 }
 
-/* ---------- Hints ---------- */
-function hintText(){
-  var F = state.flags;
-  if(state.scene === 'lamp'){
-    if(!F.oilFilled) return 'The tank is empty. The oil can from the ground floor will fill it — select it, then click the tank.';
-    if(!F.lensClean) return 'The lens is filthy. The cloth from the safe will clean it — select it, then click the lens.';
-    if(!F.mechanismWound) return 'The mechanism needs its brass key — from the safe in the study. Select the key, then click the gears.';
-    return 'Everything is ready. Select the matches and click the great lamp.';
-  }
-  if(state.scene === 'study'){
-    if(!F.safeOpen){
-      if(!F.journalRead) return 'Read Bram\'s journal on the ground floor first — it tells you the safe\'s code.';
-      if(!F.plaqueRead) return 'The journal says the code is the year the light first shone. The bronze plaque by the shore remembers that year — read it.';
-      return 'The safe\'s code is the year the light first shone. The plaque by the shore remembers it: 1897.';
-    }
-    if(!F.mirrorsAligned) return 'Turn each mirror until it clicks and glows warm. Each mirror needs two or three turns to align.';
-    return 'The lamp-room door is open. Go up.';
-  }
-  if(state.scene === 'ground'){
-    if(!hasItem('oil-can')) return 'Take the oil can — the lamp upstairs will need it.';
-    if(!hasItem('matches')) return 'Take the box of matches — a lamp needs a spark.';
-    if(!F.journalRead) return 'Read the keeper\'s journal on the table. Bram left a clue about the safe.';
-    return 'Head up the stairs to the study.';
-  }
-  if(!F.rockMoved) return 'Something glints under a loose rock by the shore.';
-  if(!F.gateOpen) return 'The rusty key fits the iron gate. Select it in your satchel, then click the gate.';
-  return 'Through the gate — the lighthouse door is waiting.';
+/* What the keypad's little message line says right now. */
+function keypadNote(text){
+  var line = document.getElementById('keypadMsg');
+  if(line) line.textContent = text;
 }
 
-/* ---------- Win / lose / restart ---------- */
-function loseGame(){
-  if(state.flags.won) return;
-  state.status = 'lost';
-  playError();
-  openDialog('loseOverlay');
+/* One digit tapped: add it to the entry (four at most) and show dots. */
+function pressKeypadDigit(d){
+  if(safeEntry.length >= 4) return;
+  safeEntry += d;
+  playClick();
+  var dots = '';
+  for(var i = 0; i < safeEntry.length; i++) dots += '•';
+  keypadNote(dots);
 }
+
+/* Enter tapped: the year the light first shone opens the safe. */
+function pressKeypadEnter(){
+  if(safeEntry === SAFE_CODE){ openSafe(); return; }
+  safeEntry = '';
+  playError();
+  keypadNote('Wrong code');
+}
+
+/* The safe swings open: Bram's winding key and lens cloth are inside. */
+function openSafe(){
+  state.flags.safeOpen = true;
+  safeEntry = '';
+  giveItem('winding-key');
+  giveItem('lens-cloth');
+  hideCard('safeOverlay');
+  var lock = document.getElementById('safeLockLight');
+  if(lock) lock.style.background = 'var(--good)';
+  renameHotspot('safe', 'Wall safe (open)');
+  playSuccess();
+  toastNote('The safe opens — Brass Winding Key and Lens Cloth');
+  afterChange();
+}
+
+/* Lift the safe's iron shutter, once the journal and the plaque have
+   both been read. Anything less and it stays shut. */
+function trySafe(){
+  if(!state.flags.journalRead || !state.flags.plaqueRead){
+    playError();
+    say('Wren', 'The safe stays shut. Read them first — Bram’s journal and the bronze plaque by the shore.');
+    return;
+  }
+  if(state.flags.safeOpen){
+    say('Wren', 'The safe hangs open, empty now.');
+    return;
+  }
+  safeEntry = '';
+  keypadNote('');
+  window._lastHot = hotspotEl('safe');
+  showCard('safeOverlay', null);
+}
+
+/* ------------------------------------------------------------------ */
+/* the lamp: lighting it wins the night                                */
+/* ------------------------------------------------------------------ */
+
+/* What the lamp still lacks, as a plain list of missing chores. */
+function lampMissing(){
+  var missing = [];
+  if(!state.flags.oilFilled) missing.push('oil in the tank');
+  if(!state.flags.lensClean) missing.push('a clean lens');
+  if(!state.flags.mechanismWound) missing.push('a wound mechanism');
+  return missing;
+}
+
+/* Strike the match. The dawn breaks over the lamp room at once; the
+   win card itself waits a breath, so the light can sweep first. */
+function lightLamp(){
+  takeItem('matches');
+  state.flags.lampLit = true;
+  state.flags.won = true;
+  state.status = 'won';
+  var scene = document.getElementById('scene-lamp');
+  if(scene) scene.classList.add('dawn');
+  var shade = document.getElementById('lampShade');
+  if(shade) shade.setAttribute('opacity', '0');
+  var bulb = document.getElementById('lampBulb');
+  if(bulb) bulb.setAttribute('opacity', '0.9');
+  playLampSwell();
+  afterChange();
+  if(winDelayTimer) clearTimeout(winDelayTimer);
+  winDelayTimer = setTimeout(showWinCard, 2400);
+}
+
+/* The win card, only if the night is still won when its moment comes. */
+function showWinCard(){
+  winDelayTimer = null;
+  if(state.status !== 'won') return;
+  var spent = Math.floor((Date.now() - state.startTime) / 1000);
+  var wt = document.getElementById('winTime');
+  if(wt) wt.textContent = clockText(spent);
+  var wc = document.getElementById('winClicks');
+  if(wc) wc.textContent = String(state.clicks);
+  showCard('winOverlay', 'winAgainBtn');
+}
+
+/* ------------------------------------------------------------------ */
+/* useHotspot: the one front door for every touch in the game          */
+/* ------------------------------------------------------------------ */
+
+/* Wren touches something. Clicks only count while the night is being
+   played — the title, win and lose screens are deaf to hotspots. */
+function useHotspot(id){
+  if(state.status !== 'playing') return;
+  state.clicks++;
+  var el = hotspotEl(id);
+  if(el) window._lastHot = el;
+  switch(id){
+    /* ---- the shore ---- */
+    case 'loose-rock': {
+      if(!state.flags.rockMoved){
+        state.flags.rockMoved = true;
+        giveItem('rusty-key');
+        renameHotspot('loose-rock', 'Loose rock (searched)');
+        markHotspot('loose-rock', 'done');
+        toastNote('Picked up the Rusty Key');
+        playSuccess();
+        say('Wren', 'Under the loose rock — a rusty key, cold as the sea.');
+      } else {
+        say('Wren', 'Nothing else under the rock.');
+      }
+      break;
+    }
+    case 'gate': {
+      if(state.flags.gateOpen){
+        say('Wren', 'The gate stands open to the ground floor.');
+      } else if(state.selected === 'rusty-key'){
+        state.flags.gateOpen = true;
+        takeItem('rusty-key');
+        markHotspot('gate', 'lit');
+        playSuccess();
+        say('Wren', 'The rusty key turns — the iron gate swings open.');
+        afterChange();
+      } else {
+        playError();
+        say('Wren', 'Locked tight. The key must be somewhere around here.');
+      }
+      break;
+    }
+    case 'plaque': {
+      state.flags.plaqueRead = true;
+      playChime();
+      say(STORY.plaque.speaker, STORY.plaque.text);
+      break;
+    }
+    case 'boat': {
+      say('Wren', 'A beached rowboat, stove in by the rocks. No one is coming back for her.');
+      break;
+    }
+    case 'sea': {
+      say('Wren', 'The sea is black and restless. Somewhere out there, ships are feeling their way through the dark.');
+      break;
+    }
+    /* ---- the ground floor ---- */
+    case 'door': {
+      playChime();
+      showScene('shore');
+      break;
+    }
+    case 'oil-can': {
+      if(state.inventory.indexOf('oil-can') === -1){
+        giveItem('oil-can');
+        renameHotspot('oil-can', 'Oil can (taken)');
+        markHotspot('oil-can', 'done');
+        toastNote('Picked up the Oil Can');
+        playSuccess();
+      } else {
+        say('Wren', 'Already in my satchel.');
+      }
+      break;
+    }
+    case 'matches': {
+      if(state.inventory.indexOf('matches') === -1){
+        giveItem('matches');
+        renameHotspot('matches', 'Matches (taken)');
+        markHotspot('matches', 'done');
+        toastNote('Picked up the Matches');
+        playSuccess();
+      } else {
+        say('Wren', 'Already in my satchel.');
+      }
+      break;
+    }
+    case 'journal': {
+      state.flags.journalRead = true;
+      playChime();
+      say(STORY.journal.speaker, STORY.journal.text);
+      break;
+    }
+    case 'chart': {
+      say('Wren', 'A sodden chart of the Merrow coast — the Merryweather’s course is marked in pencil, ending at these very rocks.');
+      break;
+    }
+    case 'stairs': {
+      playChime();
+      showScene('study');
+      break;
+    }
+    /* ---- the study ---- */
+    case 'desk': {
+      say('Wren', 'Bram’s desk, buried under charts and candle stubs. His lamp still smells faintly of oil.');
+      break;
+    }
+    case 'letter': {
+      playChime();
+      say(STORY.letter.speaker, STORY.letter.text);
+      break;
+    }
+    case 'safe': {
+      trySafe();
+      break;
+    }
+    case 'mirror1': turnMirror('m1'); break;
+    case 'mirror2': turnMirror('m2'); break;
+    case 'mirror3': turnMirror('m3'); break;
+    case 'lampdoor': {
+      if(state.flags.mirrorsAligned){
+        playChime();
+        showScene('lamp');
+      } else {
+        say('Wren', 'The door to the lamp room will not budge — the mirrors are not aligned yet.');
+      }
+      break;
+    }
+    /* ---- the lamp room ---- */
+    case 'notes': {
+      playChime();
+      say(STORY.notes.speaker, STORY.notes.text);
+      break;
+    }
+    case 'tank': {
+      if(state.selected === 'oil-can'){
+        state.flags.oilFilled = true;
+        takeItem('oil-can');
+        var level = document.getElementById('tankLevel');
+        if(level) level.setAttribute('width', '66');
+        markHotspot('tank', 'lit');
+        playSuccess();
+        say('Wren', 'Oil glugs into the tank. The gauge climbs.');
+        afterChange();
+      } else if(state.selected){
+        playError();
+        say('Wren', 'That does not fit the oil tank — it needs the oil can.');
+      } else {
+        say('Wren', 'The tank is empty. It needs oil.');
+      }
+      break;
+    }
+    case 'lens': {
+      if(state.selected === 'lens-cloth'){
+        state.flags.lensClean = true;
+        takeItem('lens-cloth');
+        markHotspot('lens', 'lit');
+        playSuccess();
+        say('Wren', 'The cloth lifts the salt and soot. The lens shines clear.');
+        afterChange();
+      } else if(state.selected){
+        playError();
+        say('Wren', 'That will only smear the lens — it needs a cloth.');
+      } else {
+        say('Wren', 'The lens is filmed with salt. It needs a cloth.');
+      }
+      break;
+    }
+    case 'mechanism': {
+      if(state.selected === 'winding-key'){
+        state.flags.mechanismWound = true;
+        takeItem('winding-key');
+        var gears = document.getElementById('gearGroup');
+        if(gears) gears.classList.add('spinning');
+        markHotspot('mechanism', 'lit');
+        playSuccess();
+        say('Wren', 'One firm turn — the gears catch and begin to sing.');
+        afterChange();
+      } else if(state.selected){
+        playError();
+        say('Wren', 'That does not fit the mechanism.');
+      } else {
+        say('Wren', 'The mechanism is stiff with rust. It needs the brass winding key.');
+      }
+      break;
+    }
+    case 'lamp': {
+      var missing = lampMissing();
+      if(missing.length){
+        say('Wren', 'Not yet — the lamp still needs ' + missing.join(', ') + '.');
+      } else if(state.selected === 'matches'){
+        lightLamp();
+      } else if(state.selected){
+        say('Wren', 'The lamp needs a flame — the matches will do it.');
+      } else {
+        say('Wren', 'The lamp is ready, but it needs a match to light it.');
+      }
+      break;
+    }
+    default: {
+      say('Wren', 'Nothing here but rain and stone.');
+      break;
+    }
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* hints: what Wren would think to try next                            */
+/* ------------------------------------------------------------------ */
+
+/* One nudge, fitted to how far the night has come. */
+function hintText(){
+  var f = state.flags;
+  if(!f.gateOpen){
+    if(!f.rockMoved) return 'Something glints under the loose rock by the shore — shift it and see.';
+    return 'The rusty key should fit the iron gate. Select it in the satchel first.';
+  }
+  if(!f.journalRead) return 'Search the ground floor — Bram kept his journal there, and oil and matches too.';
+  if(!f.plaqueRead) return 'The journal points to the bronze plaque by the shore — read it, then climb the stairs to the study and try the safe.';
+  if(!f.safeOpen) return 'The safe’s code is the year the light first shone. Try the wall safe in the study.';
+  if(!f.mirrorsAligned) return 'Turn each mirror until it clicks and glows warm. Each mirror needs two or three turns to align.';
+  if(!f.lampLit) return 'The lamp room waits. Fill the tank, clean the lens, wind the mechanism — then light the lamp.';
+  return 'Light the lamp!';
+}
+
+/* ------------------------------------------------------------------ */
+/* reset: a brand-new night                                            */
+/* ------------------------------------------------------------------ */
+
+/* What every hotspot is called before Wren touches anything, so a
+   fresh night can put every label and tip back where it started. */
+var HOTSPOT_HOME = {
+  'gate':       ['Iron gate', 'Unlock the Iron Gate'],
+  'loose-rock': ['Loose rock', 'Shift the Loose Rock'],
+  'plaque':     ['Bronze plaque', 'Read the Bronze Plaque'],
+  'boat':       ['Beached boat', 'Look at the Beached Boat'],
+  'sea':        ['Dark sea', 'Look Out to Sea'],
+  'door':       ['Heavy door', 'Step Out to the Shore'],
+  'oil-can':    ['Oil can', 'Take the Oil Can'],
+  'matches':    ['Matches', 'Take the Matches'],
+  'journal':    ['Bram’s journal', 'Read Bram’s Journal'],
+  'chart':      ['Ship chart', 'Study the Ship Chart'],
+  'stairs':     ['Stairs', 'Climb the Stairs'],
+  'desk':       ['Desk', 'Search the Desk'],
+  'letter':     ['Bram’s letter', 'Read Bram’s Letter'],
+  'safe':       ['Wall safe', 'Open the Wall Safe'],
+  'mirror1':    ['Mirror', 'Turn the Mirror'],
+  'mirror2':    ['Mirror', 'Turn the Mirror'],
+  'mirror3':    ['Mirror', 'Turn the Mirror'],
+  'lampdoor':   ['Lamp room door', 'Enter the Lamp Room'],
+  'lamp':       ['Lamp', 'Light the Lamp'],
+  'tank':       ['Oil tank', 'Fill the Oil Tank'],
+  'lens':       ['Lens', 'Clean the Lens'],
+  'notes':      ['Bram’s notes', 'Read Bram’s Notes'],
+  'mechanism':  ['Mechanism', 'Wind the Mechanism']
+};
+
+/* Put every hotspot back the way the night found it. */
+function restoreHotspots(){
+  Object.keys(HOTSPOT_HOME).forEach(function(id){
+    var el = hotspotEl(id);
+    if(!el) return;
+    el.classList.remove('done', 'lit', 'near');
+    el.setAttribute('aria-label', HOTSPOT_HOME[id][0]);
+    el.setAttribute('data-tip', HOTSPOT_HOME[id][1]);
+  });
+}
+
+/* Put the lamp room's machinery back to its cold, dark, empty state. */
+function resetLampRoom(){
+  var scene = document.getElementById('scene-lamp');
+  if(scene) scene.classList.remove('dawn');
+  var shade = document.getElementById('lampShade');
+  if(shade) shade.setAttribute('opacity', '0.88');
+  var bulb = document.getElementById('lampBulb');
+  if(bulb) bulb.setAttribute('opacity', '0.08');
+  var level = document.getElementById('tankLevel');
+  if(level) level.setAttribute('width', '0');
+  var gears = document.getElementById('gearGroup');
+  if(gears) gears.classList.remove('spinning');
+  var lock = document.getElementById('safeLockLight');
+  if(lock) lock.style.background = 'var(--danger)';
+  ['beamS1', 'beamS2', 'beamS3'].forEach(function(id){
+    var seg = document.getElementById(id);
+    if(seg) seg.classList.remove('lit');
+  });
+  var recv = document.getElementById('doorReceiver');
+  if(recv) recv.setAttribute('opacity', '0');
+}
+
+/* Start over from the title screen: fresh state, fresh clock, fresh
+   shore, every trace of the last night wiped away. A win card that
+   was still on its way is cancelled first, so it can never pop back
+   over the new night. */
 function resetGame(){
-  /* Cancel the pending win-overlay timer first: without this, a restart
-     inside the 2.4s after lighting the lamp would show the win overlay
-     over the reset game (restart race). The status guard in lightLamp
-     is the second line of defence. */
-  if(winTimer){ clearTimeout(winTimer); winTimer = null; }
-  stopTimer();
+  if(winDelayTimer){ clearTimeout(winDelayTimer); winDelayTimer = null; }
+  if(state.timerId){ clearInterval(state.timerId); state.timerId = null; }
+  if(toastHideTimer){ clearTimeout(toastHideTimer); toastHideTimer = null; }
   state = freshState();
+  safeEntry = '';
+  window._lastHot = null;
   document.body.style.cursor = '';
-  hideTip();
+  var toast = document.getElementById('toast');
+  if(toast) toast.classList.remove('show');
+  ['winOverlay', 'loseOverlay', 'safeOverlay'].forEach(function(id){
+    var card = document.getElementById(id);
+    if(card) card.hidden = true;
+  });
+  var title = document.getElementById('titleOverlay');
+  if(title) title.hidden = false;
+  keypadNote('');
+  resetLampRoom();
+  restoreHotspots();
   applyMirrorAngles();
-  document.querySelectorAll('.hotspot.lit').forEach(function(h){ h.classList.remove('lit'); });
-  document.querySelectorAll('.hotspot.done').forEach(function(h){ h.classList.remove('done'); });
-  var shade = $('lampShade');
-  if(shade) shade.setAttribute('opacity','0.88');
-  var bulb = $('lampBulb');
-  if(bulb){ bulb.style.removeProperty('fill'); bulb.setAttribute('opacity','0.08'); }
-  var glow = $('glowCircle');
-  if(glow) glow.setAttribute('opacity','0');
-  var bl = $('beamLeft'), br = $('beamRight');
-  if(bl) bl.setAttribute('opacity','0');
-  if(br) br.setAttribute('opacity','0');
-  var lv = $('tankLevel');
-  if(lv) lv.setAttribute('width', '0');
-  var gear = $('gearGroup');
-  if(gear) gear.classList.remove('spinning');
-  var lampSvg = $('scene-lamp');
-  if(lampSvg) lampSvg.classList.remove('dawn');
-  var sl = $('safeLockLight');
-  if(sl) sl.style.setProperty('fill', 'var(--danger)');
-  setHotspotLabel('loose-rock', 'Loose rock');
-  setHotspotLabel('oil-can', 'Oil can');
-  setHotspotLabel('matches', 'Box of matches');
-  setHotspotLabel('safe', 'Wall safe');
-  setHotspotLabel('gate', 'Iron gate');
-  $('winOverlay').hidden = true;
-  $('loseOverlay').hidden = true;
-  $('safeOverlay').hidden = true;
-  $('titleOverlay').hidden = false;
-  /* The title is the top screen again: put keyboard focus on Begin so
-     the game stays operable without a mouse after a restart. */
-  $('beginBtn').focus();
-  updateTimer();
-  updateQuestDots();
   renderInventory();
+  refreshQuestDots();
+  refreshTravel();
+  updateTimer();
   showScene('shore');
-  say('Wren', DIALOGUE.intro);
 }
