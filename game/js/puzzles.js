@@ -10,15 +10,6 @@
    ========================================================================== */
 'use strict';
 
-/* Timers this module owns. winDelayTimer holds the short pause between
-   the lamp catching and the win card appearing, so a quick restart can
-   still cancel it. toastHideTimer hides the pickup toast again. */
-var winDelayTimer = null;
-var toastHideTimer = null;
-
-/* The safe's keypad entry, kept as plain text while the player types. */
-var safeEntry = '';
-
 /* ------------------------------------------------------------------ */
 /* small helpers                                                       */
 /* ------------------------------------------------------------------ */
@@ -70,19 +61,6 @@ function docsReadCount(){
   return n;
 }
 
-/* Toast: a short pickup line at the bottom of the screen. */
-function toastNote(line){
-  var box = document.getElementById('toast');
-  if(!box) return;
-  box.textContent = line;
-  box.classList.add('show');
-  if(toastHideTimer) clearTimeout(toastHideTimer);
-  toastHideTimer = setTimeout(function(){
-    box.classList.remove('show');
-    toastHideTimer = null;
-  }, 2600);
-}
-
 /* Give the player an item (once) and take one away again. Taking also
    drops the selection and the item cursor, because the thing in hand
    is gone. */
@@ -117,108 +95,6 @@ function markHotspot(id, cls){
 /* ------------------------------------------------------------------ */
 /* countdown: the dawn clock                                           */
 /* ------------------------------------------------------------------ */
-
-/* mm:ss for the compass timer. */
-function clockText(seconds){
-  var m = Math.floor(seconds / 60);
-  var s = seconds % 60;
-  return (m < 10 ? '0' + m : '' + m) + ':' + (s < 10 ? '0' + s : '' + s);
-}
-
-/* One tick of the dawn clock, driven by the wall clock so hiding the
-   tab cannot pause the night. A paused or deadline-free night never
-   ticks: the interval is cleared in both cases, this guard is the
-   belt to its braces. */
-function tickClock(){
-  if(state.paused || state.untimed) return;
-  var spent = Math.floor((Date.now() - state.startTime) / 1000);
-  state.remaining = Math.max(0, DAWN_SECONDS - spent);
-  updateTimer();
-  if(state.remaining <= 0) endByDawn();
-}
-
-/* Begin the twenty minutes. Safe to call again: an old ticker dies.
-   A deadline-free night (chosen in Night Settings) starts no ticker
-   at all: the compass shows a dash and the dawn never comes. */
-function startTimer(){
-  if(state.timerId) clearInterval(state.timerId);
-  state.startTime = Date.now();
-  state.remaining = DAWN_SECONDS;
-  state.paused = false;
-  state.pauseCount = 0;
-  state.pauseStartedAt = 0;
-  state.untimed = !!(typeof a11yPrefs !== 'undefined' && a11yPrefs.untimed);
-  if(state.untimed){ state.timerId = null; updateTimer(); if(typeof syncPauseUI === 'function') syncPauseUI(); return; }
-  state.timerId = setInterval(tickClock, 250);
-  updateTimer();
-  if(typeof syncPauseUI === 'function') syncPauseUI();
-}
-
-/* Restart the ticker without resetting the dawn clock: used after a
-   pause, or when the deadline is switched back on mid-night. */
-function resumeClock(){
-  if(state.timerId) clearInterval(state.timerId);
-  if(state.untimed){ state.timerId = null; return; }
-  state.timerId = setInterval(tickClock, 250);
-}
-
-/* Pause the dawn: stop the ticker and remember when, so the held time
-   can be given back on resume. Nothing to pause on a deadline-free
-   night — the clock is already still. */
-function pauseGame(){
-  if(state.status !== 'playing' || state.paused || state.untimed) return;
-  state.paused = true;
-  state.pauseStartedAt = Date.now();
-  if(state.timerId){ clearInterval(state.timerId); state.timerId = null; }
-  if(typeof syncPauseUI === 'function') syncPauseUI();
-  if(typeof openDialog === 'function') openDialog('pauseVeil');
-}
-
-/* Resume the dawn: shift the start forward by the time held, so the
-   player loses nothing to the pause, then tick again. */
-function resumeGame(){
-  if(!state.paused) return;
-  var held = state.pauseStartedAt ? (Date.now() - state.pauseStartedAt) : 0;
-  state.startTime += held;
-  state.paused = false;
-  state.pauseCount = (state.pauseCount || 0) + 1;
-  state.pauseStartedAt = 0;
-  resumeClock();
-  updateTimer();
-  if(typeof closeDialog === 'function') closeDialog('pauseVeil');
-  if(typeof syncPauseUI === 'function') syncPauseUI();
-}
-
-/* Switch the deadline off or on mid-night. Turning it off saves the
-   time left; turning it back on rebuilds the start from that saved
-   time, so the clock never gifts a fresh twenty minutes. */
-function setUntimedMode(on){
-  if(on){
-    state.untimed = true;
-    state.savedRemaining = state.remaining;
-    if(state.timerId){ clearInterval(state.timerId); state.timerId = null; }
-    updateTimer();
-  } else {
-    state.untimed = false;
-    if(state.status === 'playing' && !state.paused){
-      var left = (typeof state.savedRemaining === 'number') ? state.savedRemaining : DAWN_SECONDS;
-      state.startTime = Date.now() - (DAWN_SECONDS - left) * 1000;
-      state.remaining = left;
-      resumeClock();
-      updateTimer();
-    }
-  }
-  if(typeof syncPauseUI === 'function') syncPauseUI();
-}
-
-/* Dawn arrives with the lamp still dark: the ship is lost. */
-function endByDawn(){
-  if(state.timerId){ clearInterval(state.timerId); state.timerId = null; }
-  state.status = 'lost';
-  playError();
-  showCard('loseOverlay', 'loseAgainBtn');
-  if(typeof syncPauseUI === 'function') syncPauseUI();
-}
 
 /* Show an overlay card and put keyboard focus inside it. */
 function showCard(cardId, focusId){
@@ -259,228 +135,13 @@ function refreshTravel(){
 /* mirrors: turning, beams, the door to the lamp room                  */
 /* ------------------------------------------------------------------ */
 
-/* Turn the painted rotor of one mirror to the angle the state holds.
-   CSS rotation about the painted mirror's centre, so any transform
-   the scene markup already carries is left alone. */
-function applyMirrorAngles(){
-  var keys = ['m1', 'm2', 'm3'];
-  keys.forEach(function(key, i){
-    var rotor = document.querySelector('#mirror' + (i + 1) + ' .mirror-rotor');
-    if(!rotor) return;
-    var c = MIRROR_CENTER[key];
-    rotor.style.transformBox = 'view-box';
-    rotor.style.transformOrigin = c[0] + 'px ' + c[1] + 'px';
-    rotor.style.transform = 'rotate(' + state.mirrors[key] + 'deg)';
-  });
-  refreshBeams();
-}
-
-/* Which mirrors have already been announced as aligned, so the
-   screen reader hears each one once — and hears the door open when
-   the third one falls into place. */
-var beamAnnounced = { m1:false, m2:false, m3:false };
-
-/* Light the beams for the mirrors that sit on target, open the way
-   when all three agree, and darken everything again when one drifts. */
-function refreshBeams(){
-  var hit = {
-    m1: state.mirrors.m1 === MIRROR_TARGET.m1,
-    m2: state.mirrors.m2 === MIRROR_TARGET.m2,
-    m3: state.mirrors.m3 === MIRROR_TARGET.m3
-  };
-  var names = ['mirror1', 'mirror2', 'mirror3'];
-  names.forEach(function(name, i){
-    var el = document.getElementById(name);
-    if(el) el.classList.toggle('aligned', !!hit['m' + (i + 1)]);
-  });
-  setBeam('beamS1', hit.m1);
-  setBeam('beamS2', hit.m2);
-  var all = hit.m1 && hit.m2 && hit.m3;
-  setBeam('beamS3', all);
-  var recv = document.getElementById('doorReceiver');
-  if(recv) recv.setAttribute('opacity', all ? '1' : '0');
-  var door = hotspotEl('lampdoor');
-  if(door) door.classList.toggle('lit', all);
-  var words = ['one', 'two', 'three'];
-  ['m1', 'm2', 'm3'].forEach(function(k, i){
-    if(hit[k] && !beamAnnounced[k]){
-      beamAnnounced[k] = true;
-      if(!all && typeof announceProgress === 'function') announceProgress('Mirror ' + words[i] + ' aligned.');
-    }
-    if(!hit[k]) beamAnnounced[k] = false;
-  });
-  if(all && !state.flags.mirrorsAligned){
-    state.flags.mirrorsAligned = true;
-    playSuccess();
-    if(typeof announceProgress === 'function') announceProgress('All three mirrors aligned — the lamp room door is open.');
-    say('Wren', 'The cat\'s ears prick up. She knows the light is close.');
-    afterChange();
-  } else if(!all && state.flags.mirrorsAligned){
-    state.flags.mirrorsAligned = false;
-    afterChange();
-  }
-}
-
-/* One light-beam segment, lit or dark. */
-function setBeam(id, lit){
-  var seg = document.getElementById(id);
-  if(seg) seg.classList.toggle('lit', !!lit);
-}
-
-/* Spin one mirror a quarter turn and see where the light falls now. */
-function turnMirror(key){
-  state.mirrors[key] = (state.mirrors[key] + 90) % 360;
-  applyMirrorAngles();
-}
-
 /* ------------------------------------------------------------------ */
 /* the wall safe and its brass keypad                                  */
 /* ------------------------------------------------------------------ */
 
-/* Build the keypad once: ten digit keys, a clear key and an enter key.
-   The keys are plain buttons, so the focus trap and the screen reader
-   treat them like any other control. */
-function buildKeypad(){
-  var pad = document.getElementById('keypad');
-  if(!pad || pad.children.length) return;
-  var keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'Clear', '0', 'Enter'];
-  keys.forEach(function(k){
-    var b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'btn';
-    b.textContent = k;
-    b.addEventListener('click', function(){
-      ensureAudio();
-      if(k === 'Enter'){ pressKeypadEnter(); return; }
-      if(k === 'Clear'){ safeEntry = ''; keypadNote(''); return; }
-      pressKeypadDigit(k);
-    });
-    pad.appendChild(b);
-  });
-}
-
-/* What the keypad's little message line says right now. */
-function keypadNote(text){
-  var line = document.getElementById('keypadMsg');
-  if(line) line.textContent = text;
-}
-
-/* One digit tapped: add it to the entry (four at most) and show dots. */
-function pressKeypadDigit(d){
-  if(safeEntry.length >= 4) return;
-  safeEntry += d;
-  playClick();
-  var dots = '';
-  for(var i = 0; i < safeEntry.length; i++) dots += '•';
-  keypadNote(dots);
-}
-
-/* Enter tapped: the year the light first shone opens the safe. */
-function pressKeypadEnter(){
-  if(safeEntry === SAFE_CODE){ openSafe(); return; }
-  safeEntry = '';
-  playError();
-  keypadNote('Wrong code');
-}
-
-/* The safe swings open: Bram's winding key and lens cloth are inside. */
-function openSafe(){
-  state.flags.safeOpen = true;
-  safeEntry = '';
-  giveItem('winding-key');
-  giveItem('lens-cloth');
-  hideCard('safeOverlay');
-  var lock = document.getElementById('safeLockLight');
-  if(lock) lock.style.background = 'var(--good)';
-  renameHotspot('safe', 'Wall safe (open)');
-  playSuccess();
-  toastNote('The safe opens — Brass Winding Key and Lens Cloth');
-  if(typeof announceProgress === 'function') announceProgress('The safe is open — winding key and lens cloth inside.');
-  afterChange();
-}
-
-/* Lift the safe's iron shutter, once the journal and the plaque have
-   both been read. Anything less and it stays shut. */
-function trySafe(){
-  if(!state.flags.journalRead || !state.flags.plaqueRead){
-    playError();
-    say('Wren', 'The safe stays shut. Read them first — Bram’s journal and the bronze plaque by the shore.');
-    return;
-  }
-  if(state.flags.safeOpen){
-    say('Wren', 'The safe hangs open, empty now.');
-    return;
-  }
-  safeEntry = '';
-  keypadNote('');
-  window._lastHot = hotspotEl('safe');
-  showCard('safeOverlay', null);
-}
-
 /* ------------------------------------------------------------------ */
 /* the lamp: lighting it wins the night                                */
 /* ------------------------------------------------------------------ */
-
-/* What the lamp still lacks, as a plain list of missing chores. */
-function lampMissing(){
-  var missing = [];
-  if(!state.flags.oilFilled) missing.push('oil in the tank');
-  if(!state.flags.lensClean) missing.push('a clean lens');
-  if(!state.flags.mechanismWound) missing.push('a wound mechanism');
-  return missing;
-}
-
-/* Strike the match. The dawn breaks over the lamp room at once; the
-   win card itself waits a breath, so the light can sweep first. */
-function lightLamp(){
-  takeItem('matches');
-  state.flags.lampLit = true;
-  state.flags.won = true;
-  state.status = 'won';
-  var scene = document.getElementById('scene-lamp');
-  if(scene) scene.classList.add('dawn');
-  var shade = document.getElementById('lampShade');
-  if(shade) shade.setAttribute('opacity', '0');
-  var bulb = document.getElementById('lampBulb');
-  if(bulb) bulb.setAttribute('opacity', '0.9');
-  playLampSwell();
-  afterChange();
-  if(typeof announceProgress === 'function') announceProgress('The lamp is lit. Dawn breaks over Merrow Point.');
-  if(winDelayTimer) clearTimeout(winDelayTimer);
-  winDelayTimer = setTimeout(showWinCard, 2400);
-}
-
-/* The win card, only if the night is still won when its moment comes. */
-function showWinCard(){
-  winDelayTimer = null;
-  if(state.status !== 'won') return;
-  var spent = Math.floor((Date.now() - state.startTime) / 1000);
-  var wt = document.getElementById('winTime');
-  if(wt) wt.textContent = clockText(spent);
-  var wc = document.getElementById('winClicks');
-  if(wc) wc.textContent = String(state.clicks);
-  var wm = document.getElementById('winMode');
-  if(wm){
-    /* Record how the night was played: a deadline-free night, and
-       whether the dawn was paused, are part of the result. */
-    var mode = state.untimed ? 'Untimed night — the dawn waited for you.' : 'Timed night';
-    if(!state.untimed && state.pauseCount) mode += ' — paused ' + state.pauseCount + (state.pauseCount === 1 ? ' time' : ' times');
-    wm.textContent = mode;
-  }
-  /* The epilogue changes with what Wren read. A reader who found
-     every document — Mira's letter and Bram's last log among them —
-     gets the full ending; anyone else is told what is still waiting
-     in the dark. */
-  var we = document.getElementById('winEpilog');
-  if(we){
-    if(docsReadCount() >= STORY_DOCS.length){
-      we.textContent = 'On the Merryweather\'s deck, Mira watches the beam sweep the dark and knows her sister kept her promise. Bram waited years for someone who would read his last log and tend his lamp — tonight, that someone was you.';
-    } else {
-      we.textContent = 'The Merryweather turns for home. But not every word in this lighthouse was read tonight — Bram\'s last log, and a letter meant for one person, are still waiting in the dark.';
-    }
-  }
-  showCard('winOverlay', 'winAgainBtn');
-}
 
 /* ------------------------------------------------------------------ */
 /* useHotspot: the one front door for every touch in the game          */
@@ -735,21 +396,6 @@ function useHotspot(id){
 /* ------------------------------------------------------------------ */
 /* hints: what Wren would think to try next                            */
 /* ------------------------------------------------------------------ */
-
-/* One nudge, fitted to how far the night has come. */
-function hintText(){
-  var f = state.flags;
-  if(!f.gateOpen){
-    if(!f.rockMoved) return 'Something glints under the loose rock by the shore — shift it and see.';
-    return 'The rusty key should fit the iron gate. Select it in the satchel first.';
-  }
-  if(!f.journalRead) return 'Search the ground floor — Bram kept his journal there, and oil and matches too.';
-  if(!f.plaqueRead) return 'The journal points to the bronze plaque by the shore — read it, then climb the stairs to the study and try the safe.';
-  if(!f.safeOpen) return 'The safe’s code is the year the light first shone. Try the wall safe in the study.';
-  if(!f.mirrorsAligned) return 'Turn each mirror until it clicks and glows warm. Each mirror needs two or three turns to align.';
-  if(!f.lampLit) return 'The lamp room waits. Fill the tank, clean the lens, wind the mechanism — then light the lamp.';
-  return 'Light the lamp!';
-}
 
 /* ------------------------------------------------------------------ */
 /* reset: a brand-new night                                            */

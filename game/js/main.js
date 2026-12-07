@@ -1,7 +1,8 @@
 /* ==========================================================================
    main.js — bootstrap: inject the SVG scenes, then wire every control.
-   Runs on DOMContentLoaded, after data/state/scenes/audio/puzzles/ui
-   have loaded (classic scripts, in order — no modules, so the game opens
+   Runs on DOMContentLoaded, after data/state/scenes/audio/ui and the
+   puzzle modules (mirrors/safe/lamp/hints/timer/puzzles) have loaded
+   (classic scripts, in order — no modules, so the game opens
    from file:// with zero network loads).
    ========================================================================== */
 'use strict';

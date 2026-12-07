@@ -329,18 +329,6 @@ function updateTimer(){
   var needle = $('compassNeedle');
   if(needle) needle.style.transform = 'rotate(' + Math.round(360 * (1 - state.remaining / DAWN_SECONDS)) + 'deg)';
 }
-function startTimer(){
-  stopTimer();
-  state.startTime = Date.now();
-  var tick = function(){
-    var elapsed = Math.floor((Date.now() - state.startTime) / 1000);
-    state.remaining = Math.max(0, DAWN_SECONDS - elapsed);
-    updateTimer();
-    if(state.remaining <= 0){ stopTimer(); loseGame(); }
-  };
-  tick();
-  state.timerId = setInterval(tick, 250);
-}
 function stopTimer(){ if(state.timerId){ clearInterval(state.timerId); state.timerId = null; } }
 
 /* ==========================================================================

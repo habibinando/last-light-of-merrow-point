@@ -185,12 +185,20 @@
 </div>
 
 <!-- Classic scripts in dependency order (no modules: file:// blocks them).
-     Every file is local — zero network loads, zero external dependencies. -->
+     Every file is local — zero network loads, zero external dependencies.
+     Puzzle systems are one job per file: mirrors, safe, lamp, hints and
+     the dawn clock each own their module; puzzles.js keeps the hotspot
+     dispatcher, the cat, the reset, and the shared helpers. -->
 <script src="js/data.js"></script>
 <script src="js/state.js"></script>
 <script src="js/scenes.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/mirrors.js"></script>
+<script src="js/safe.js"></script>
+<script src="js/lamp.js"></script>
+<script src="js/hints.js"></script>
+<script src="js/timer.js"></script>
 <script src="js/puzzles.js"></script>
 <script src="js/main.js"></script>
 </body>
