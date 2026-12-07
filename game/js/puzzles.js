@@ -36,6 +36,7 @@ function afterChange(){
   refreshQuestDots();
   refreshTravel();
   updateTimer();
+  if(typeof syncPauseUI === 'function') syncPauseUI();
 }
 
 /* Toast: a short pickup line at the bottom of the screen. */
@@ -94,21 +95,89 @@ function clockText(seconds){
 }
 
 /* One tick of the dawn clock, driven by the wall clock so hiding the
-   tab cannot pause the night. */
+   tab cannot pause the night. A paused or deadline-free night never
+   ticks: the interval is cleared in both cases, this guard is the
+   belt to its braces. */
 function tickClock(){
+  if(state.paused || state.untimed) return;
   var spent = Math.floor((Date.now() - state.startTime) / 1000);
   state.remaining = Math.max(0, DAWN_SECONDS - spent);
   updateTimer();
   if(state.remaining <= 0) endByDawn();
 }
 
-/* Begin the twenty minutes. Safe to call again: an old ticker dies. */
+/* Begin the twenty minutes. Safe to call again: an old ticker dies.
+   A deadline-free night (chosen in Night Settings) starts no ticker
+   at all: the compass shows a dash and the dawn never comes. */
 function startTimer(){
   if(state.timerId) clearInterval(state.timerId);
   state.startTime = Date.now();
   state.remaining = DAWN_SECONDS;
+  state.paused = false;
+  state.pauseCount = 0;
+  state.pauseStartedAt = 0;
+  state.untimed = !!(typeof a11yPrefs !== 'undefined' && a11yPrefs.untimed);
+  if(state.untimed){ state.timerId = null; updateTimer(); if(typeof syncPauseUI === 'function') syncPauseUI(); return; }
   state.timerId = setInterval(tickClock, 250);
   updateTimer();
+  if(typeof syncPauseUI === 'function') syncPauseUI();
+}
+
+/* Restart the ticker without resetting the dawn clock: used after a
+   pause, or when the deadline is switched back on mid-night. */
+function resumeClock(){
+  if(state.timerId) clearInterval(state.timerId);
+  if(state.untimed){ state.timerId = null; return; }
+  state.timerId = setInterval(tickClock, 250);
+}
+
+/* Pause the dawn: stop the ticker and remember when, so the held time
+   can be given back on resume. Nothing to pause on a deadline-free
+   night — the clock is already still. */
+function pauseGame(){
+  if(state.status !== 'playing' || state.paused || state.untimed) return;
+  state.paused = true;
+  state.pauseStartedAt = Date.now();
+  if(state.timerId){ clearInterval(state.timerId); state.timerId = null; }
+  if(typeof syncPauseUI === 'function') syncPauseUI();
+  if(typeof openDialog === 'function') openDialog('pauseVeil');
+}
+
+/* Resume the dawn: shift the start forward by the time held, so the
+   player loses nothing to the pause, then tick again. */
+function resumeGame(){
+  if(!state.paused) return;
+  var held = state.pauseStartedAt ? (Date.now() - state.pauseStartedAt) : 0;
+  state.startTime += held;
+  state.paused = false;
+  state.pauseCount = (state.pauseCount || 0) + 1;
+  state.pauseStartedAt = 0;
+  resumeClock();
+  updateTimer();
+  if(typeof closeDialog === 'function') closeDialog('pauseVeil');
+  if(typeof syncPauseUI === 'function') syncPauseUI();
+}
+
+/* Switch the deadline off or on mid-night. Turning it off saves the
+   time left; turning it back on rebuilds the start from that saved
+   time, so the clock never gifts a fresh twenty minutes. */
+function setUntimedMode(on){
+  if(on){
+    state.untimed = true;
+    state.savedRemaining = state.remaining;
+    if(state.timerId){ clearInterval(state.timerId); state.timerId = null; }
+    updateTimer();
+  } else {
+    state.untimed = false;
+    if(state.status === 'playing' && !state.paused){
+      var left = (typeof state.savedRemaining === 'number') ? state.savedRemaining : DAWN_SECONDS;
+      state.startTime = Date.now() - (DAWN_SECONDS - left) * 1000;
+      state.remaining = left;
+      resumeClock();
+      updateTimer();
+    }
+  }
+  if(typeof syncPauseUI === 'function') syncPauseUI();
 }
 
 /* Dawn arrives with the lamp still dark: the ship is lost. */
@@ -117,6 +186,7 @@ function endByDawn(){
   state.status = 'lost';
   playError();
   showCard('loseOverlay', 'loseAgainBtn');
+  if(typeof syncPauseUI === 'function') syncPauseUI();
 }
 
 /* Show an overlay card and put keyboard focus inside it. */
@@ -174,6 +244,11 @@ function applyMirrorAngles(){
   refreshBeams();
 }
 
+/* Which mirrors have already been announced as aligned, so the
+   screen reader hears each one once — and hears the door open when
+   the third one falls into place. */
+var beamAnnounced = { m1:false, m2:false, m3:false };
+
 /* Light the beams for the mirrors that sit on target, open the way
    when all three agree, and darken everything again when one drifts. */
 function refreshBeams(){
@@ -195,9 +270,18 @@ function refreshBeams(){
   if(recv) recv.setAttribute('opacity', all ? '1' : '0');
   var door = hotspotEl('lampdoor');
   if(door) door.classList.toggle('lit', all);
+  var words = ['one', 'two', 'three'];
+  ['m1', 'm2', 'm3'].forEach(function(k, i){
+    if(hit[k] && !beamAnnounced[k]){
+      beamAnnounced[k] = true;
+      if(!all && typeof announceProgress === 'function') announceProgress('Mirror ' + words[i] + ' aligned.');
+    }
+    if(!hit[k]) beamAnnounced[k] = false;
+  });
   if(all && !state.flags.mirrorsAligned){
     state.flags.mirrorsAligned = true;
     playSuccess();
+    if(typeof announceProgress === 'function') announceProgress('All three mirrors aligned — the lamp room door is open.');
     afterChange();
   } else if(!all && state.flags.mirrorsAligned){
     state.flags.mirrorsAligned = false;
@@ -279,6 +363,7 @@ function openSafe(){
   renameHotspot('safe', 'Wall safe (open)');
   playSuccess();
   toastNote('The safe opens — Brass Winding Key and Lens Cloth');
+  if(typeof announceProgress === 'function') announceProgress('The safe is open — winding key and lens cloth inside.');
   afterChange();
 }
 
@@ -328,6 +413,7 @@ function lightLamp(){
   if(bulb) bulb.setAttribute('opacity', '0.9');
   playLampSwell();
   afterChange();
+  if(typeof announceProgress === 'function') announceProgress('The lamp is lit. Dawn breaks over Merrow Point.');
   if(winDelayTimer) clearTimeout(winDelayTimer);
   winDelayTimer = setTimeout(showWinCard, 2400);
 }
@@ -341,6 +427,14 @@ function showWinCard(){
   if(wt) wt.textContent = clockText(spent);
   var wc = document.getElementById('winClicks');
   if(wc) wc.textContent = String(state.clicks);
+  var wm = document.getElementById('winMode');
+  if(wm){
+    /* Record how the night was played: a deadline-free night, and
+       whether the dawn was paused, are part of the result. */
+    var mode = state.untimed ? 'Untimed night — the dawn waited for you.' : 'Timed night';
+    if(!state.untimed && state.pauseCount) mode += ' — paused ' + state.pauseCount + (state.pauseCount === 1 ? ' time' : ' times');
+    wm.textContent = mode;
+  }
   showCard('winOverlay', 'winAgainBtn');
 }
 
@@ -380,6 +474,7 @@ function useHotspot(id){
         markHotspot('gate', 'lit');
         playSuccess();
         say('Wren', 'The rusty key turns — the iron gate swings open.');
+        if(typeof announceProgress === 'function') announceProgress('The iron gate is open.');
         afterChange();
       } else {
         playError();
@@ -487,6 +582,7 @@ function useHotspot(id){
         markHotspot('tank', 'lit');
         playSuccess();
         say('Wren', 'Oil glugs into the tank. The gauge climbs.');
+        if(typeof announceProgress === 'function') announceProgress('Oil in the tank.');
         afterChange();
       } else if(state.selected){
         playError();
@@ -503,6 +599,7 @@ function useHotspot(id){
         markHotspot('lens', 'lit');
         playSuccess();
         say('Wren', 'The cloth lifts the salt and soot. The lens shines clear.');
+        if(typeof announceProgress === 'function') announceProgress('The lens is clean.');
         afterChange();
       } else if(state.selected){
         playError();
@@ -521,6 +618,7 @@ function useHotspot(id){
         markHotspot('mechanism', 'lit');
         playSuccess();
         say('Wren', 'One firm turn — the gears catch and begin to sing.');
+        if(typeof announceProgress === 'function') announceProgress('The mechanism is wound.');
         afterChange();
       } else if(state.selected){
         playError();
@@ -644,11 +742,12 @@ function resetGame(){
   if(toastHideTimer){ clearTimeout(toastHideTimer); toastHideTimer = null; }
   state = freshState();
   safeEntry = '';
+  beamAnnounced = { m1:false, m2:false, m3:false };
   window._lastHot = null;
   document.body.style.cursor = '';
   var toast = document.getElementById('toast');
   if(toast) toast.classList.remove('show');
-  ['winOverlay', 'loseOverlay', 'safeOverlay'].forEach(function(id){
+  ['winOverlay', 'loseOverlay', 'safeOverlay', 'pauseVeil'].forEach(function(id){
     var card = document.getElementById(id);
     if(card) card.hidden = true;
   });
@@ -662,5 +761,6 @@ function resetGame(){
   refreshQuestDots();
   refreshTravel();
   updateTimer();
+  if(typeof syncPauseUI === 'function') syncPauseUI();
   showScene('shore');
 }

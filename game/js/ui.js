@@ -38,9 +38,12 @@ function closeDialog(id){
 function installFocusTrap(){
   document.addEventListener('keydown', function(e){
     if(e.key !== 'Tab') return;
-    var open = ['titleOverlay','safeOverlay','winOverlay','loseOverlay']
+    var open = ['titleOverlay','safeOverlay','winOverlay','loseOverlay','settingsOverlay','pauseVeil']
       .map(function(id){ return $(id); })
-      .filter(function(o){ return o && !o.hidden; })[0];
+      .filter(function(o){ return o && !o.hidden; });
+    /* The topmost open dialog owns the Tab trap (the last one in the
+       list — e.g. settings opened above the title screen). */
+    open = open[open.length - 1];
     if(!open) return;
     var f = focusableIn(open);
     if(!f.length) return;
@@ -61,7 +64,7 @@ function say(speaker, text){
   var el = $('narrText');
   typeFull = text;
   if(typeTimer){ clearInterval(typeTimer); typeTimer = null; }
-  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var reduced = reducedMotionOn();
   if(reduced){ el.textContent = text; window.__typingDone = true; updateContinue(); return; }
   var i = 0;
   window.__typingDone = false;
@@ -88,6 +91,7 @@ function updateContinue(){
 /* ---------- Sparkles on successful use ---------- */
 function sparkAtEl(el){
   if(!el) return;
+  if(reducedMotionOn()) return;
   var stage = $('stage');
   if(!stage) return;
   var box = stage.getBoundingClientRect();
@@ -308,10 +312,19 @@ function fmtTime(s){
   return (m<10?'0':'')+m+':'+(sec<10?'0':'')+sec;
 }
 function updateTimer(){
-  $('timer').textContent = fmtTime(state.remaining);
-  var low = state.remaining <= 300 && state.remaining > 0;
-  $('timer').classList.toggle('low', low);
+  var t = $('timer');
   var comp = $('timerCompass');
+  if(state.untimed){
+    /* No deadline: the compass shows a dash instead of a countdown,
+       and the low-time glow never applies. */
+    t.textContent = '—';
+    t.classList.remove('low');
+    if(comp) comp.classList.remove('low');
+    return;
+  }
+  t.textContent = fmtTime(state.remaining);
+  var low = state.remaining <= 300 && state.remaining > 0;
+  t.classList.toggle('low', low);
   if(comp) comp.classList.toggle('low', low);
   var needle = $('compassNeedle');
   if(needle) needle.style.transform = 'rotate(' + Math.round(360 * (1 - state.remaining / DAWN_SECONDS)) + 'deg)';
@@ -329,3 +342,121 @@ function startTimer(){
   state.timerId = setInterval(tick, 250);
 }
 function stopTimer(){ if(state.timerId){ clearInterval(state.timerId); state.timerId = null; } }
+
+/* ==========================================================================
+   Accessibility settings (A-1) — WCAG 2.2 AA in-game panel.
+   Preferences live here (ui.js), not in the game state: a restart starts
+   a new night, but the player's eyes and hands do not change. The two
+   timer modes (paused, untimed) live on `state` instead, because the
+   dawn clock in puzzles.js owns them and a fresh night must clear them.
+   ========================================================================== */
+
+/* Player-chosen access preferences (persist for the whole visit). */
+var a11yPrefs = { textSize:'normal', highContrast:false, reducedMotion:false, untimed:false };
+
+/* Reduced motion is on when the player asked for it here OR the system
+   asked for it (prefers-reduced-motion). The typewriter and the sparkles
+   both consult this one helper. */
+function reducedMotionOn(){
+  return a11yPrefs.reducedMotion ||
+    (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+
+/* Announce a milestone to screen readers on its own live region, apart
+   from the narration line. Clearing first makes repeated milestones
+   announce instead of being swallowed as "the same text". */
+function announceProgress(text){
+  var live = $('a11yLive');
+  if(!live) return;
+  live.textContent = '';
+  setTimeout(function(){ live.textContent = text; }, 30);
+}
+
+/* Apply every preference as a class on <html> and mirror it in the
+   panel controls, so the panel always shows the truth. */
+function a11yApply(){
+  var root = document.documentElement;
+  root.classList.toggle('a11y-text-lg', a11yPrefs.textSize === 'large');
+  root.classList.toggle('a11y-text-xl', a11yPrefs.textSize === 'extra');
+  root.classList.toggle('a11y-hc', a11yPrefs.highContrast);
+  root.classList.toggle('a11y-rm', a11yPrefs.reducedMotion);
+  document.querySelectorAll('[data-textsize]').forEach(function(b){
+    b.setAttribute('aria-pressed', String(b.getAttribute('data-textsize') === a11yPrefs.textSize));
+  });
+  var ct = $('contrastToggle');
+  if(ct){ ct.setAttribute('aria-pressed', String(a11yPrefs.highContrast)); ct.textContent = a11yPrefs.highContrast ? 'On' : 'Off'; }
+  var mt = $('motionToggle');
+  if(mt){ mt.setAttribute('aria-pressed', String(a11yPrefs.reducedMotion)); mt.textContent = a11yPrefs.reducedMotion ? 'On' : 'Off'; }
+  var ut = $('untimedToggle');
+  if(ut){ ut.setAttribute('aria-pressed', String(a11yPrefs.untimed)); ut.textContent = a11yPrefs.untimed ? 'On' : 'Off'; }
+  var chip = $('timeChip');
+  if(chip) chip.textContent = a11yPrefs.untimed ? 'No time limit' : '20 minutes until dawn';
+}
+
+function setTextSize(size){
+  if(['normal','large','extra'].indexOf(size) === -1) return;
+  a11yPrefs.textSize = size;
+  a11yApply();
+}
+function setHighContrast(on){ a11yPrefs.highContrast = !!on; a11yApply(); }
+function setReducedMotion(on){ a11yPrefs.reducedMotion = !!on; a11yApply(); }
+
+/* Untimed is a preference AND a live timer mode: the panel owns the
+   choice, puzzles.js owns the clock, so hand the mode over there. */
+function setUntimed(on){
+  a11yPrefs.untimed = !!on;
+  a11yApply();
+  if(typeof setUntimedMode === 'function') setUntimedMode(a11yPrefs.untimed);
+}
+
+function openSettings(){ openDialog('settingsOverlay'); }
+function closeSettings(){ closeDialog('settingsOverlay'); }
+
+/* Keep the Pause button honest: disabled before the night starts and
+   while no deadline runs; its label follows the paused state. The veil
+   itself is owned by openDialog/closeDialog in puzzles.js. */
+function syncPauseUI(){
+  var b = $('pauseBtn');
+  if(!b) return;
+  var playing = state.status === 'playing';
+  b.disabled = !playing || !!state.untimed;
+  b.setAttribute('aria-pressed', String(!!state.paused));
+  b.textContent = state.paused ? 'Resume' : 'Pause';
+}
+
+function togglePause(){
+  if(state.status !== 'playing') return;
+  if(state.paused){ resumeGame(); }
+  else { pauseGame(); }
+  syncPauseUI();
+}
+
+/* Wire every settings control. Runs at script load (the scripts sit at
+   the end of <body>, so the static markup is already there). */
+function wireA11y(){
+  a11yApply();
+  var sb = $('settingsBtn');
+  if(sb) sb.addEventListener('click', function(){ ensureAudio(); playClick(); openSettings(); });
+  var tsb = $('titleSettingsBtn');
+  if(tsb) tsb.addEventListener('click', function(){ ensureAudio(); playClick(); openSettings(); });
+  var cb = $('settingsCloseBtn');
+  if(cb) cb.addEventListener('click', function(){ ensureAudio(); playClick(); closeSettings(); });
+  document.querySelectorAll('[data-textsize]').forEach(function(b){
+    b.addEventListener('click', function(){ ensureAudio(); playClick(); setTextSize(b.getAttribute('data-textsize')); });
+  });
+  var ct = $('contrastToggle');
+  if(ct) ct.addEventListener('click', function(){ ensureAudio(); playClick(); setHighContrast(!a11yPrefs.highContrast); });
+  var mt = $('motionToggle');
+  if(mt) mt.addEventListener('click', function(){ ensureAudio(); playClick(); setReducedMotion(!a11yPrefs.reducedMotion); });
+  var ut = $('untimedToggle');
+  if(ut) ut.addEventListener('click', function(){ ensureAudio(); playClick(); setUntimed(!a11yPrefs.untimed); });
+  var pb = $('pauseBtn');
+  if(pb) pb.addEventListener('click', function(){ ensureAudio(); playClick(); togglePause(); });
+  var rb = $('resumeBtn');
+  if(rb) rb.addEventListener('click', function(){ ensureAudio(); playClick(); togglePause(); });
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'Escape' && !$('settingsOverlay').hidden){ closeSettings(); return; }
+    if((e.key === 'p' || e.key === 'P') && state.status === 'playing' && $('settingsOverlay').hidden && $('safeOverlay').hidden){ togglePause(); }
+  });
+}
+wireA11y();

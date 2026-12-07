@@ -279,3 +279,23 @@ button.inv-slot{font-family:var(--font-ui)}
     background:rgba(13,21,38,.92);
   }
 }
+
+/* ---------- Accessibility settings panel (A-1) ---------- */
+.settings-card{text-align:left;max-width:600px}
+.settings-card h2,.settings-card .lede{text-align:center}
+.settings-grid{display:flex;flex-direction:column;gap:14px;margin:6px 0 18px}
+.setting-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.setting-label{font-weight:700;color:var(--color-amber-soft);min-width:130px}
+.setting-hint{font-size:var(--font-size-sm);color:var(--color-muted)}
+.seg{display:flex;gap:0;background:rgba(7,13,24,.6);border:1px solid var(--color-line);border-radius:var(--radius-pill);padding:3px}
+.seg .seg-btn{border:0;background:transparent;box-shadow:none;border-radius:var(--radius-pill)}
+.seg .seg-btn[aria-pressed="true"]{background:linear-gradient(180deg,var(--color-amber-soft),var(--color-primary));color:var(--color-ink-deep);font-weight:700}
+.toggle-btn{min-width:64px}
+.toggle-btn[aria-pressed="true"]{background:linear-gradient(180deg,var(--color-amber-soft),var(--color-primary));color:var(--color-ink-deep);border-color:var(--color-amber);font-weight:700}
+.kbd-help{margin:0;padding-left:18px;font-size:var(--font-size-sm);color:var(--color-bone-dim);line-height:1.7}
+.kbd-help kbd{
+  font-family:var(--font-ui);font-size:12px;background:rgba(255,255,255,.1);
+  border:1px solid var(--color-line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;
+}
+#pauseBtn:disabled{opacity:.45;cursor:not-allowed}
+html.a11y-hc .hotspot:focus-visible .ring{stroke:#ffd98a;stroke-width:5}

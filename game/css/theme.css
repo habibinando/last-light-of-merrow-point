@@ -129,3 +129,18 @@
   --safe-bottom:env(safe-area-inset-bottom,0px);
   --safe-left:env(safe-area-inset-left,0px);
 }
+
+/* --- Accessibility (A-1): high contrast ----------------------------------
+   Same palette, pushed harder: muted text becomes readable, borders get
+   real weight, glass panels turn nearly solid. Toggled by Night Settings. */
+html.a11y-hc{
+  --color-muted:#cbd5e1;
+  --color-bone-dim:#f2ead8;
+  --color-line:#5b7290;
+  --color-line-soft:#46608a;
+  --color-border:rgba(255,255,255,.28);
+  --color-border-strong:rgba(255,255,255,.45);
+  --glass-panel:rgba(7,13,24,.93);
+  --glass-modal:rgba(7,13,24,.96);
+  --glass-chrome:rgba(7,13,24,.92);
+}

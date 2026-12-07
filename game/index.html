@@ -27,8 +27,10 @@
     <div class="bar-actions">
       <button class="btn" id="hintBtn" type="button">Hint</button>
       <button class="btn" id="restartBtn" type="button">Restart</button>
+      <button class="btn ghost" id="pauseBtn" type="button" aria-pressed="false" title="Pause the dawn timer (P)" disabled>Pause</button>
       <button class="btn ghost" id="muteBtn" type="button" aria-pressed="false">Sound: on</button>
       <button class="btn ghost" id="uiToggle" type="button" aria-pressed="false" title="Hide the interface (H)">Hide UI</button>
+      <button class="btn ghost" id="settingsBtn" type="button" title="Accessibility settings">Settings</button>
     </div>
     <div class="timer-compass" id="timerCompass" title="Time until dawn">
       <svg class="compass-face" viewBox="0 0 64 64" aria-hidden="true">
@@ -59,6 +61,7 @@
     </section>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <p class="sr-only" id="a11yLive" aria-live="polite"></p>
   <div class="cursor-tip" id="cursorTip" hidden></div>
 </div>
 
@@ -73,9 +76,10 @@
     <div class="actions">
       <button class="btn primary" id="beginBtn" type="button">Begin the Night</button>
       <button class="btn" id="titleMuteBtn" type="button">Sound: on</button>
+      <button class="btn" id="titleSettingsBtn" type="button">Settings</button>
     </div>
     <div class="title-chips" aria-hidden="true">
-      <span class="chip">20 minutes until dawn</span>
+      <span class="chip" id="timeChip">20 minutes until dawn</span>
       <span class="chip">4 scenes</span>
       <span class="chip">1 lamp to light</span>
     </div>
@@ -108,6 +112,7 @@
       <div class="stat"><div class="num" id="winClicks">—</div><div class="cap">scene actions</div></div>
       <div class="stat"><div class="num" id="winHints">—</div><div class="cap">hints used</div></div>
     </div>
+    <p class="fine" id="winMode"></p>
     <div class="actions"><button class="btn primary" id="winAgainBtn" type="button">Play Again</button></div>
   </div>
 </div>
@@ -119,6 +124,61 @@
     <p class="lede">Dawn arrives. Out in the fog, the ship that needed the light is lost — her lamp never came. The night is over, but the lighthouse is still waiting.</p>
     <div class="actions"><button class="btn primary" id="loseAgainBtn" type="button">Try Again</button></div>
     <p class="fine">Tip: the loose rock by the shore hides something useful, and the plaque remembers the year the light first shone.</p>
+  </div>
+</div>
+
+<!-- Accessibility settings overlay -->
+<div class="overlay" id="settingsOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="settingsHeading">
+  <div class="overlay-card settings-card">
+    <h2 id="settingsHeading">Night Settings</h2>
+    <p class="lede">Make the night easier on your eyes and hands. These choices stay for the whole visit.</p>
+    <div class="settings-grid">
+      <div class="setting-row">
+        <span class="setting-label" id="textSizeLabel">Text size</span>
+        <div class="seg" role="group" aria-labelledby="textSizeLabel">
+          <button class="btn seg-btn" type="button" data-textsize="normal" aria-pressed="true">Normal</button>
+          <button class="btn seg-btn" type="button" data-textsize="large" aria-pressed="false">Large</button>
+          <button class="btn seg-btn" type="button" data-textsize="extra" aria-pressed="false">Extra large</button>
+        </div>
+      </div>
+      <div class="setting-row">
+        <span class="setting-label" id="contrastLabel">High contrast</span>
+        <button class="btn toggle-btn" type="button" id="contrastToggle" aria-pressed="false" aria-labelledby="contrastLabel">Off</button>
+        <span class="setting-hint">Brighter text, stronger borders.</span>
+      </div>
+      <div class="setting-row">
+        <span class="setting-label" id="motionLabel">Reduce motion</span>
+        <button class="btn toggle-btn" type="button" id="motionToggle" aria-pressed="false" aria-labelledby="motionLabel">Off</button>
+        <span class="setting-hint">Calms the rain, the lamp pulse and the typing.</span>
+      </div>
+      <div class="setting-row">
+        <span class="setting-label" id="untimedLabel">No dawn deadline</span>
+        <button class="btn toggle-btn" type="button" id="untimedToggle" aria-pressed="false" aria-labelledby="untimedLabel">Off</button>
+        <span class="setting-hint">Play without the 20-minute timer. The win card notes it.</span>
+      </div>
+      <div class="setting-row">
+        <span class="setting-label">Keyboard</span>
+        <ul class="kbd-help">
+          <li><kbd>Tab</kbd> / <kbd>Shift+Tab</kbd> — move between rings, buttons and the satchel</li>
+          <li><kbd>Enter</kbd> / <kbd>Space</kbd> — use what is focused</li>
+          <li><kbd>P</kbd> — pause or resume the dawn timer</li>
+          <li><kbd>H</kbd> — hide or show the interface</li>
+          <li><kbd>Esc</kbd> — step away from the safe or these settings</li>
+        </ul>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn primary" id="settingsCloseBtn" type="button">Back to the Night</button>
+    </div>
+  </div>
+</div>
+
+<!-- Pause veil: the storm holds its breath while the timer is stopped -->
+<div class="overlay" id="pauseVeil" hidden role="dialog" aria-modal="true" aria-labelledby="pauseHeading">
+  <div class="overlay-card">
+    <h2 id="pauseHeading">Paused</h2>
+    <p class="lede">The storm holds its breath. The dawn timer is stopped.</p>
+    <div class="actions"><button class="btn primary" id="resumeBtn" type="button">Resume the Night</button></div>
   </div>
 </div>
 

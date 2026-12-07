@@ -224,3 +224,32 @@ h1,h2,h3{
   .vn-card{flex-basis:60%}
   .inv-slot{width:46px;height:54px;font-size:10px}
 }
+
+/* ---------- Accessibility (A-1): text size + calm mode ---------- */
+/* Text size: scale the reading surfaces, not the whole layout, so the
+   16:9 stage keeps its shape at every size. */
+html.a11y-text-lg .vn-text{font-size:16px}
+html.a11y-text-lg .btn{font-size:15px}
+html.a11y-text-lg .task-text{font-size:15px}
+html.a11y-text-lg .lede{font-size:19px}
+html.a11y-text-lg .fine{font-size:14px}
+html.a11y-text-lg .scene-label{font-size:14px}
+html.a11y-text-lg .toast{font-size:15px}
+html.a11y-text-lg .keypad-msg{font-size:15px}
+html.a11y-text-lg .navrow .btn{font-size:14px}
+html.a11y-text-xl .vn-text{font-size:18px;line-height:1.6}
+html.a11y-text-xl .btn{font-size:16px}
+html.a11y-text-xl .task-text{font-size:17px}
+html.a11y-text-xl .lede{font-size:21px}
+html.a11y-text-xl .fine{font-size:15px}
+html.a11y-text-xl .scene-label{font-size:15px}
+html.a11y-text-xl .toast{font-size:16px}
+html.a11y-text-xl .keypad-msg{font-size:16px}
+html.a11y-text-xl .navrow .btn{font-size:15px}
+html.a11y-text-xl .overlay-card h2{font-size:38px}
+/* Calm mode: stop the motion the animations drive (aurora, lamp pulse,
+   typewriter caret blink, scene entrances, sparks). */
+html.a11y-rm *,html.a11y-rm *::before,html.a11y-rm *::after{
+  animation-duration:.01ms!important;animation-iteration-count:1!important;
+  transition-duration:.01ms!important;
+}
