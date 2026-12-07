@@ -97,11 +97,33 @@ function hintText(){
   return line;
 }
 
+/* The signal choice has its own three levels — a nudge, a place, a
+   step — the same rhythm as the rest of the night, because the last
+   puzzle deserves the same fairness. The level resets with the night. */
+var SIGNAL_HINT_STAGES = [
+  'The chart, the tide gauge and Bram\u2019s last log each hold a piece of the answer — read them all before you flash.',
+  'The chart names the east channel, the tide gauge drowns the west, and Bram\u2019s log names the flash for the east.',
+  'East channel, high water — answer with two long flashes, the old Merrow call.'
+];
+var signalHintLevel = 0;
+function signalHintText(){
+  var line = SIGNAL_HINT_STAGES[Math.min(signalHintLevel, SIGNAL_HINT_STAGES.length - 1)];
+  if(signalHintLevel < SIGNAL_HINT_STAGES.length - 1) signalHintLevel++;
+  return line;
+}
+
 /* A fresh night starts the hints over: stage zero, level zero, and the
    button back to a plain "Hint". Called from resetGame(). */
 function resetHints(){
   hintStageIdx = -1;
   hintLevel = 0;
+  signalHintLevel = 0;
   var btn = $('hintBtn');
   if(btn) btn.textContent = 'Hint';
+  /* The signal dialog is built once and reused, so its hint line and
+     button would otherwise keep last night's words. */
+  var hl = $('signalHintLine');
+  if(hl) hl.textContent = '';
+  var hb = $('signalHintBtn');
+  if(hb) hb.textContent = 'Hint';
 }

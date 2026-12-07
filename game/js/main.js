@@ -36,6 +36,10 @@ function init(){
     state.status = 'playing';
     $('titleOverlay').hidden = true;
     startTimer();
+    /* The Pause button was disabled on the title screen; the night has
+       started now, so the button must wake up with it — not only after
+       the first hotspot is touched. */
+    if(typeof syncPauseUI === 'function') syncPauseUI();
     say('Wren', DIALOGUE.begin);
   });
   $('muteBtn').addEventListener('click', function(){ ensureAudio(); setMuted(!muted); });

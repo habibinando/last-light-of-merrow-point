@@ -512,7 +512,11 @@ function wireA11y(){
   if(rb) rb.addEventListener('click', function(){ ensureAudio(); playClick(); togglePause(); });
   document.addEventListener('keydown', function(e){
     if(e.key === 'Escape' && !$('settingsOverlay').hidden){ closeSettings(); return; }
-    if((e.key === 'p' || e.key === 'P') && state.status === 'playing' && $('settingsOverlay').hidden && $('safeOverlay').hidden){ togglePause(); }
+    /* P is deaf while the signal dialog is open: the choice cannot be
+       dismissed, so the clock must not be paused or resumed under it.
+       The dialog is built at runtime, so it may not exist yet. */
+    var sig = $('signalOverlay');
+    if((e.key === 'p' || e.key === 'P') && state.status === 'playing' && $('settingsOverlay').hidden && $('safeOverlay').hidden && (!sig || sig.hidden)){ togglePause(); }
   });
 }
 wireA11y();

@@ -52,11 +52,21 @@ function resumeClock(){
   state.timerId = setInterval(tickClock, 250);
 }
 
+/* The signal choice is a closed room: while the Merryweather waits
+   for her call, no pause may open and no resume may restart the
+   deadline — the clock must not run out on a choice that cannot be
+   dismissed. The dialog is built at runtime, so it may not exist yet. */
+function signalDialogOpen(){
+  var sig = document.getElementById('signalOverlay');
+  return !!(sig && !sig.hidden);
+}
+
 /* Hold the storm still: stop the ticker, remember the moment, and
    raise the pause veil. The pause button refuses the untimed night —
    with no deadline running there is nothing to hold. */
 function pauseGame(){
   if(state.status !== 'playing' || state.paused || state.untimed) return;
+  if(signalDialogOpen()) return;
   state.paused = true;
   state.pauses = (state.pauses || 0) + 1;
   state.pausedAt = Date.now();
@@ -70,6 +80,7 @@ function pauseGame(){
    then restart the ticker and lower the veil. */
 function resumeGame(){
   if(!state.paused) return;
+  if(signalDialogOpen()) return;
   state.paused = false;
   state.startTime += (Date.now() - (state.pausedAt || Date.now()));
   closeDialog('pauseVeil');

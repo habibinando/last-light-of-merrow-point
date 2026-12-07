@@ -85,7 +85,7 @@ var STORY = {
      her little sister home. The letter is folded into her satchel,
      creased from being read a hundred times. */
   wrenletter: {
-    speaker:"Wren's letter",
+    speaker:"Mira's letter",
     text:'"Dear Wren — the Merryweather sails tonight, and I will be on her, coming home at last. Two years is long enough. If the sea turns ugly, look for the light of Merrow Point and know I am looking for it too. — Mira." The paper is creased from being read a hundred times.'
   },
   /* Bram's fate, answered at last: he rowed out to set a warning
@@ -93,7 +93,7 @@ var STORY = {
      and he left the light waiting for whoever would read his words. */
   lastlog: {
     speaker:"Bram's last log",
-    text:'"Last entry. The Merryweather is due tonight and the lamp is dead, so I row out to the outer rocks to set the warning lantern myself. The sea is too rough to promise a return, and I will not pretend otherwise. Whoever you are, reading this: the light was never mine. It was always waiting for someone who would read my words and tend it. Feed her oil, keep her lens clean — and never let her sleep. One more thing, and mind it well: if a ship comes through the east channel, answer her with two long flashes — the old Merrow call. Three short is the west-channel call. And never flash one long and two short — that is the wreckers\' lure, and it calls ships onto the rocks. — Bram." The ink trails off, as if he stood up mid-sentence and never sat down again.'
+    text:'"Last entry. The Merryweather is due tonight and the lamp is dead, so I row out to the outer rocks to set the warning lantern myself. The sea is too rough to promise a return, and I will not pretend otherwise. Whoever you are, reading this: the light was never mine. It was always waiting for someone who would read my words and tend it. Feed her oil, keep her lens clean — and never let her sleep. One more thing, and mind it well: if a ship comes through the east channel, answer her with two long flashes — the old Merrow call. Three short is the west-channel call. And never flash one long and two short — that is the wreckers\' lure, and it calls ships onto the rocks. — Bram." The ink trails off, as if he stood up mid-sentence and never sat down again. He never came back.'
   },
   /* The tide gauge on the shore: which channel is open tonight. It is
      a clue, not one of the six story documents — reading it does not

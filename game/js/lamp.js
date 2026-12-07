@@ -112,6 +112,11 @@ function buildSignalDialog(){
   var lede = document.createElement('p');
   lede.className = 'lede';
   lede.textContent = 'The lamp burns — but a light is not a signal. The Merryweather is out there in the dark, waiting for the call she knows. Bram\u2019s log, the chart, and the tide gauge know the answer.';
+  /* Which clues Wren has actually read — filled in when the dialog
+     opens, so a guess is never blind, only impatient. */
+  var clues = document.createElement('p');
+  clues.className = 'fine';
+  clues.id = 'signalClues';
   var actions = document.createElement('div');
   actions.className = 'actions';
   SIGNAL_OPTIONS.forEach(function(opt){
@@ -123,12 +128,30 @@ function buildSignalDialog(){
     b.addEventListener('click', function(){ chooseSignal(opt.id); });
     actions.appendChild(b);
   });
+  /* A hint for the last puzzle, three levels deep like every other
+     hint in the night — it names the answer, it never blocks it. */
+  var hintBtn = document.createElement('button');
+  hintBtn.type = 'button';
+  hintBtn.className = 'btn ghost';
+  hintBtn.id = 'signalHintBtn';
+  hintBtn.textContent = 'Hint';
+  hintBtn.addEventListener('click', function(){
+    var line = document.getElementById('signalHintLine');
+    if(line) line.textContent = signalHintText();
+    hintBtn.textContent = (signalHintLevel < SIGNAL_HINT_STAGES.length - 1) ? 'Hint again' : 'Hint';
+  });
+  var hintLine = document.createElement('p');
+  hintLine.className = 'lede';
+  hintLine.id = 'signalHintLine';
   var fine = document.createElement('p');
   fine.className = 'fine';
   fine.textContent = 'Choose carefully — the beam only gets one true call tonight.';
   card.appendChild(h);
   card.appendChild(lede);
+  card.appendChild(clues);
   card.appendChild(actions);
+  card.appendChild(hintBtn);
+  card.appendChild(hintLine);
   card.appendChild(fine);
   ov.appendChild(card);
   /* Trap Tab among the three choices; Escape does nothing — the
@@ -145,8 +168,28 @@ function buildSignalDialog(){
   document.body.appendChild(ov);
 }
 
+/* Which of the three clues Wren has actually read — shown in the
+   dialog, so a guess is never blind, only impatient. The clues
+   remind; they never block the choice. */
+function refreshSignalClues(){
+  var el = $('signalClues');
+  if(!el) return;
+  var clues = [
+    { flag:'chartRead', label:'Ship chart' },
+    { flag:'tideRead', label:'Tide gauge' },
+    { flag:'lastlogRead', label:'Bram\u2019s last log' }
+  ];
+  var unread = clues.filter(function(c){ return !state.flags[c.flag]; });
+  if(!unread.length){
+    el.textContent = 'You have read every clue — the chart, the tide gauge, and Bram\u2019s last log. The answer is yours to flash.';
+  } else {
+    el.textContent = 'Clues you have not read yet: ' + unread.map(function(c){ return c.label; }).join(', ') + '. You can still guess — but the answer is written down, waiting.';
+  }
+}
+
 function openSignalDialog(){
   buildSignalDialog();
+  refreshSignalClues();
   openDialog('signalOverlay');
 }
 
@@ -206,7 +249,14 @@ function showWinCard(){
   var study = $('scene-study');
   if(study) study.classList.add('homecoming');
   addLookBackButton();
-  var spent = DAWN_SECONDS - state.remaining;
+  /* Time to light the lamp: in a timed night it is the deadline minus
+     what is left; in an untimed night the clock never ran down, so the
+     time is measured from the night's start instead — otherwise every
+     untimed win would read 00:00. Pauses are already excluded: the
+     start line shifts by every paused stretch. */
+  var spent = state.untimed
+    ? Math.floor((Date.now() - (state.startTime || Date.now())) / 1000)
+    : (DAWN_SECONDS - state.remaining);
   $('winTime').textContent = clockText(spent);
   $('winClicks').textContent = String(state.clicks);
   $('winHints').textContent = String(state.hints);

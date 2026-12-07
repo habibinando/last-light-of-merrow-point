@@ -41,6 +41,17 @@ var catLines = [
   'A soft mew, almost lost under the rain.'
 ];
 var catLineAt = 0;
+/* Lines that name the night's progress, newest milestone first: the
+   cat's words follow what Wren has actually done, not a fixed script.
+   Each line keys off a flag the night already sets — no new state. */
+var catProgress = [
+  { flag:'lampLit',        line:'She watches the lamp burn, amber eyes on amber light — and for the first time, she looks like she is home.' },
+  { flag:'mirrorsAligned', line:'Her tail rises as the last mirror clicks into place — she saw the beam before I did.' },
+  { flag:'safeOpen',       line:'She sniffs at the brass winding key, unimpressed. To her it is only another thing that smells of Bram.' },
+  { flag:'lastlogRead',    line:'She curls against my leg as I read Bram\u2019s last words, as if she knows whose hand wrote them.' },
+  { flag:'gateOpen',       line:'She pads after me toward the open gate, tail high — she knows the way out, even if I do not.' },
+  { flag:'rockMoved',      line:'She noses at the hollow under the loose rock, where the rusty key was hiding all along.' }
+];
 function refreshCat(){
   var sleep = !!state.flags.won;
   var alert = !sleep && !!state.flags.mirrorsAligned;
@@ -392,7 +403,15 @@ function useHotspot(id){
         state.flags.catMet = true;
         say('Wren', 'A lighthouse cat, grey as the storm, watching me with amber eyes. Bram\'s cat, then — she stayed when he left.');
       } else {
-        say('Wren', catLines[catLineAt % catLines.length]);
+        /* She remembers: if the night has moved on, her words move
+           with it — the newest milestone first, cycling through
+           everything the night has done. Otherwise she just purrs. */
+        var progressed = catProgress.filter(function(p){ return state.flags[p.flag]; });
+        if(progressed.length){
+          say('Wren', progressed[catLineAt % progressed.length].line);
+        } else {
+          say('Wren', catLines[catLineAt % catLines.length]);
+        }
         catLineAt++;
       }
       break;
@@ -476,7 +495,11 @@ function resetLampRoom(){
   var gears = document.getElementById('gearGroup');
   if(gears) gears.classList.remove('spinning');
   var lock = document.getElementById('safeLockLight');
-  if(lock) lock.style.background = 'var(--danger)';
+  /* The lock light is an SVG circle: its colour lives in `fill`, not
+     `background`. openSafe() sets the style to fill:var(--good), so
+     the reset must put the fill back to danger — setting `background`
+     only appended a useless property and left the lamp green. */
+  if(lock) lock.setAttribute('style', 'fill:var(--danger)');
   ['beamS1', 'beamS2', 'beamS3'].forEach(function(id){
     var seg = document.getElementById(id);
     if(seg) seg.classList.remove('lit');
@@ -494,6 +517,10 @@ function resetGame(){
   if(state.timerId){ clearInterval(state.timerId); state.timerId = null; }
   if(toastHideTimer){ clearTimeout(toastHideTimer); toastHideTimer = null; }
   state = freshState();
+  /* A restart starts a new night, but the player's access choices do
+     not change: re-apply the untimed preference, or the panel would
+     say "No time limit" while the dawn clock runs underneath it. */
+  if(typeof a11yPrefs !== 'undefined' && a11yPrefs.untimed) state.untimed = true;
   safeEntry = '';
   resetHints();
   beamAnnounced = { m1:false, m2:false, m3:false };
