@@ -93,18 +93,6 @@ function clockText(seconds){
   return (m < 10 ? '0' + m : '' + m) + ':' + (s < 10 ? '0' + s : '' + s);
 }
 
-/* Paint the countdown and swing the compass needle with it. Called on
-   every tick and after every reset, so the dial is never stale. */
-function updateTimer(){
-  var dial = document.getElementById('timer');
-  if(dial) dial.textContent = clockText(state.remaining);
-  var needle = document.getElementById('compassNeedle');
-  if(needle){
-    var done = 1 - state.remaining / DAWN_SECONDS;
-    needle.style.transform = 'rotate(' + (done * 360) + 'deg)';
-  }
-}
-
 /* One tick of the dawn clock, driven by the wall clock so hiding the
    tab cannot pause the night. */
 function tickClock(){
@@ -158,25 +146,6 @@ function refreshQuestDots(){
   var dots = document.querySelectorAll('#questDots .qdot');
   QUEST_MILESTONES.forEach(function(step, i){
     if(dots[i]) dots[i].classList.toggle('done', !!state.flags[step.flag]);
-  });
-}
-
-/* Rebuild the travel buttons for the current scene from the NAV graph,
-   honouring each move's `when` rule. */
-function renderNav(){
-  var row = document.getElementById('navRow');
-  if(!row) return;
-  row.innerHTML = '';
-  NAV[state.scene].forEach(function(move){
-    if(!move.when()) return;
-    var btn = document.createElement('button');
-    btn.textContent = move.label;
-    btn.addEventListener('click', function(){
-      ensureAudio();
-      playClick();
-      showScene(move.to);
-    });
-    row.appendChild(btn);
   });
 }
 
