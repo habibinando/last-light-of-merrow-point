@@ -201,6 +201,12 @@ function useHotspot(id){
       say('Wren', 'The sea is black and restless. Somewhere out there, ships are feeling their way through the dark.');
       break;
     }
+    case 'tide': {
+      state.flags.tideRead = true;
+      playChime();
+      say(STORY.tide.speaker, STORY.tide.text);
+      break;
+    }
     case 'shiplog': {
       playChime();
       say('Wren', 'A waterlogged logbook, wedged between the rocks. The last line, in a shaking hand: "Merryweather due at dawn. Lamp dead. God keep them." Someone was watching the sea from this shore, long before I came.');
@@ -254,7 +260,8 @@ function useHotspot(id){
       break;
     }
     case 'chart': {
-      say('Wren', 'A sodden chart of the Merrow coast — the Merryweather’s course is marked in pencil, ending at these very rocks.');
+      state.flags.chartRead = true;
+      say('Wren', 'A sodden chart of the Merrow coast — the Merryweather’s course is marked in pencil, ending at these very rocks. She comes in through the EAST channel, the deep water, past the outer rocks.');
       break;
     }
     case 'stairs': {
@@ -363,6 +370,10 @@ function useHotspot(id){
       break;
     }
     case 'lamp': {
+      if(state.flags.lampLit){
+        say('Wren', 'The lamp burns steady — the beam sweeps the sea.');
+        break;
+      }
       var missing = lampMissing();
       if(missing.length){
         say('Wren', 'Not yet — the lamp still needs ' + missing.join(', ') + '.');
@@ -409,6 +420,7 @@ var HOTSPOT_HOME = {
   'plaque':     ['Bronze plaque', 'Read the Bronze Plaque'],
   'boat':       ['Beached boat', 'Look at the Beached Boat'],
   'sea':        ['Dark sea', 'Look Out to Sea'],
+  'tide':       ['Tide gauge', 'Read the Tide Gauge'],
   'door':       ['Heavy door', 'Step Out to the Shore'],
   'oil-can':    ['Oil can', 'Take the Oil Can'],
   'matches':    ['Matches', 'Take the Matches'],
@@ -478,12 +490,13 @@ function resetGame(){
   if(toastHideTimer){ clearTimeout(toastHideTimer); toastHideTimer = null; }
   state = freshState();
   safeEntry = '';
+  resetHints();
   beamAnnounced = { m1:false, m2:false, m3:false };
   window._lastHot = null;
   document.body.style.cursor = '';
   var toast = document.getElementById('toast');
   if(toast) toast.classList.remove('show');
-  ['winOverlay', 'loseOverlay', 'safeOverlay', 'pauseVeil'].forEach(function(id){
+  ['winOverlay', 'loseOverlay', 'safeOverlay', 'pauseVeil', 'signalOverlay'].forEach(function(id){
     var card = document.getElementById(id);
     if(card) card.hidden = true;
   });

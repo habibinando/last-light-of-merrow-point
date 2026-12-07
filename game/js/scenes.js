@@ -85,6 +85,19 @@ shore: `<svg id="scene-shore" class="scene-svg" viewBox="0 0 960 540" preserveAs
     <circle class="hit" cx="158" cy="319" r="40"/>
     <text class="hot-label" x="158" y="268" text-anchor="middle">Storm sea</text>
   </g>
+  <!-- Tide post: a wooden gauge nailed to the rocks, its waterline
+       marks worn smooth by the sea. It tells which channel is open
+       tonight — the third leg of the signal deduction. -->
+  <g aria-hidden="true">
+    <rect x="556" y="292" width="8" height="76" rx="3" style="fill:#5a4632" stroke="#2e2418" stroke-width="1.5"/>
+    <path d="M556 312 L564 312 M556 330 L564 330 M556 348 L564 348" style="stroke:var(--bone)" stroke-width="2"/>
+    <path d="M540 372 Q556 362 572 372 Q588 362 604 372" fill="none" style="stroke:var(--teal-mist)" stroke-width="2"/>
+  </g>
+  <g class="hotspot" tabindex="0" role="button" data-hotspot="tide" data-cursor="inspect" data-tip="Read the Tide Gauge" aria-label="Tide gauge">
+    <circle class="ring" cx="560" cy="330" r="26"/>
+    <circle class="hit" cx="560" cy="330" r="40"/>
+    <text class="hot-label" x="560" y="286" text-anchor="middle">Tide gauge</text>
+  </g>
   <g class="hotspot" tabindex="0" role="button" data-hotspot="shiplog" data-cursor="inspect" data-tip="Read the Waterlogged Logbook" aria-label="Waterlogged logbook">
     <circle class="ring" cx="880" cy="450" r="26"/>
     <circle class="hit" cx="880" cy="450" r="40"/>

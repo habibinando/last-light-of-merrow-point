@@ -93,9 +93,28 @@ var STORY = {
      and he left the light waiting for whoever would read his words. */
   lastlog: {
     speaker:"Bram's last log",
-    text:'"Last entry. The Merryweather is due tonight and the lamp is dead, so I row out to the outer rocks to set the warning lantern myself. The sea is too rough to promise a return, and I will not pretend otherwise. Whoever you are, reading this: the light was never mine. It was always waiting for someone who would read my words and tend it. Feed her oil, keep her lens clean — and never let her sleep. — Bram." The ink trails off, as if he stood up mid-sentence and never sat down again.'
+    text:'"Last entry. The Merryweather is due tonight and the lamp is dead, so I row out to the outer rocks to set the warning lantern myself. The sea is too rough to promise a return, and I will not pretend otherwise. Whoever you are, reading this: the light was never mine. It was always waiting for someone who would read my words and tend it. Feed her oil, keep her lens clean — and never let her sleep. One more thing, and mind it well: if a ship comes through the east channel, answer her with two long flashes — the old Merrow call. Three short is the west-channel call. And never flash one long and two short — that is the wreckers\' lure, and it calls ships onto the rocks. — Bram." The ink trails off, as if he stood up mid-sentence and never sat down again.'
+  },
+  /* The tide gauge on the shore: which channel is open tonight. It is
+     a clue, not one of the six story documents — reading it does not
+     count toward the full epilogue, it only tells the truth. */
+  tide: {
+    speaker:'Tide gauge',
+    text:'A tide post, its marks worn smooth by the sea. The gauge reads HIGH WATER — the west channel is drowned tonight, a frothing mess of broken water. Only the east channel runs clean and deep.'
   }
 };
+
+/* The signal choice at the lamp: three flashes, one true call. The
+   answer is deducible, never a blind guess — the chart names the east
+   channel, the tide gauge drowns the west, and Bram's last log holds
+   the key. A wrong flash still lights the lamp, but the Merryweather
+   turns for the wrong water. Runtime-only data (like QUEST_MILESTONES),
+   no JSON mirror. */
+var SIGNAL_OPTIONS = [
+  { id:'two-long',         label:'Two long flashes',    correct:true  },
+  { id:'three-short',      label:'Three short flashes', correct:false },
+  { id:'long-short-short', label:'One long, two short', correct:false }
+];
 
 /* Opening / ambient narration */
 var DIALOGUE = {
