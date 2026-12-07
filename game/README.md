@@ -11,7 +11,7 @@ Its lamp is dead, old Bram the keeper is gone, and ships are in danger —
 among them the *Merryweather*, carrying Wren's little sister Mira home
 after two years away. Restore the light before dawn — **20 real minutes**
 on the clock (timestamp-based, so it keeps honest time even if the tab
-sleeps). Bram's last log, Wren's letter from Mira, and Bram's unsent letter
+sleeps). Bram's last log, Mira's letter, and Bram's unsent letter
 fill in why the light matters and who is waiting for it. Bram's cat stayed
 behind when he left — she is in every scene, and she remembers what you do.
 
@@ -264,7 +264,7 @@ screenshots/        Fresh screenshots (JPEG, each ≤256 KiB, 1280×720): title,
   and no duplicate `updateTimer`/`renderNav` — the red compass glow
   under five minutes really fires now), the Night Settings accessibility
   panel (text size, high contrast, reduce motion, pause + untimed,
-  aria-live progress announcements), Wren's letter and Bram's last log
+  aria-live progress announcements), Mira's letter and Bram's last log
   with a branching epilogue, the lighthouse cat NPC in all four scenes
   (she remembers the first meeting, perks up at aligned mirrors, sleeps
   by the lit lamp), the ship-signal deduction puzzle (chart + log + tide
@@ -274,7 +274,15 @@ screenshots/        Fresh screenshots (JPEG, each ≤256 KiB, 1280×720): title,
   the light-first visuals (volumetric beams that widen per aligned
   mirror, mouse parallax that stills under reduced motion, storm-peak
   rain and dust, a staged dawn, and the post-win homecoming reflection
-  in the middle mirror) — **398 assertions, 0 console errors,
+  in the middle mirror); and the round-2 audit fixes (ChatGPT v4: untimed
+  mode survives Restart, untimed wins record real elapsed time, the pause
+  button syncs on Begin, P is ignored while the signal dialog is open,
+  three-level signal hints with unread-clue reminders, progress-aware cat
+  dialogue, the safe-lock light resets properly, Bram's log now says he
+  never came back, and the letter is Mira's; Gemini v4: a high-contrast
+  :focus-visible ring + label on the cat hotspot, a guarded prefs store
+  with an in-memory fallback when localStorage is blocked, and a 0–100%
+  volume slider in Night Settings) — **452 assertions, 0 console errors,
   0 failed requests, 0 external requests**.
   A second, separate smoke test (`/tmp/gametest/smoke9.js`) opens the
   build from `file://` in real Chromium with networking disabled
