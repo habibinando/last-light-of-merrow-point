@@ -186,10 +186,15 @@ button.inv-slot{font-family:var(--font-ui)}
 }
 .cursor-tip[hidden]{display:none}
 
-/* Mirror light beams (study) */
-.beam{stroke:var(--color-amber);stroke-width:5;stroke-linecap:round;opacity:0;transition:opacity .6s ease}
+/* Mirror light beams (study) — volumetric by depth (V-1): the beam
+   grows wider and hotter with every mirror that clicks in. The depth
+   is a data attribute on the Study svg, set by mirrors.js. */
+.beam{stroke:var(--color-amber);stroke-width:5;stroke-linecap:round;opacity:0;transition:opacity .6s ease,stroke-width .6s ease,filter .6s ease}
 .beam.dim{opacity:.16}
 .beam.lit{opacity:.85}
+#scene-study[data-beam-depth="1"] .beam.lit{stroke-width:7;filter:drop-shadow(0 0 5px rgba(255,179,71,.75))}
+#scene-study[data-beam-depth="2"] .beam.lit{stroke-width:9;filter:drop-shadow(0 0 8px rgba(255,179,71,.85))}
+#scene-study[data-beam-depth="3"] .beam.lit{stroke-width:11;filter:drop-shadow(0 0 12px rgba(255,179,71,.95))}
 #doorReceiver{transition:opacity .6s ease}
 .mirror .mglow{opacity:.12;transition:opacity .5s ease}
 .mirror.aligned .mglow{opacity:.85}
@@ -202,27 +207,55 @@ button.inv-slot{font-family:var(--font-ui)}
 .mirror.aligned .mirror-dot{filter:drop-shadow(0 0 5px rgba(255,179,71,.95))}
 .mirror .mirror-pivot{fill:var(--color-amber-soft)}
 
-/* Lamp room: gears, glow, dawn */
+/* Lamp room: gears, glow, dawn — staged (V-1): sky, then sea, then
+   the ship, then the sweeping beams. Each stage is its own class on
+   #scene-lamp, added by lamp.js on a short clock (all at once under
+   reduced motion). */
 #gearGroup{transform-box:fill-box;transform-origin:center}
 #gearGroup.spinning{animation:spin 5s linear infinite}
 #glowCircle,#beamLeft,#beamRight{transition:opacity 1.4s ease}
+#beamLeft,#beamRight{opacity:0}
+#scene-lamp.dawn-beam #beamLeft,#scene-lamp.dawn-beam #beamRight{opacity:.5}
 /* The dark shade over the photo's lamp fades out when the lamp lights. */
 #lampShade{transition:opacity 1.4s ease}
 #tankLevel{transition:width .8s ease}
 #dawnSky{opacity:0;transition:opacity 2s ease}
 #scene-lamp.dawn #dawnSky{opacity:.55}
+#dawnSea{opacity:0;transition:opacity 1.6s ease}
+#scene-lamp.dawn-sea #dawnSea{opacity:.45}
 #dawnShip{opacity:0;transform:translateX(260px);transition:opacity 2s ease,transform 2.4s ease}
-#scene-lamp.dawn #dawnShip{opacity:1;transform:translateX(0)}
+#scene-lamp.dawn-ship #dawnShip{opacity:1;transform:translateX(0)}
 
 /* Slanted storm rain (shore) + fog + dust */
 .rain line{stroke:var(--color-bone);stroke-width:2;opacity:.28}
 .rain{animation:rainfall 1.1s linear infinite}
 .rain2{animation-duration:1.8s}
 .rain2 line{opacity:.16}
+/* Storm peak (V-1): the third rain layer and the second dust layer
+   only appear in the last minute (ui.js toggles .storm-peak on
+   #sceneBox), and the rain falls faster while the storm peaks. */
+.rain3{opacity:0;transition:opacity 1s ease}
+#sceneBox.storm-peak .rain3{opacity:1}
+#sceneBox.storm-peak .rain{animation-duration:.7s}
+#sceneBox.storm-peak .rain2{animation-duration:1.1s}
+.dust2{opacity:0;transition:opacity 1s ease}
+#sceneBox.storm-peak .dust2{opacity:1}
 .fog ellipse{animation:fogDrift 16s ease-in-out infinite alternate}
 .fog ellipse:nth-child(2){animation-duration:21s;animation-delay:-6s}
 .fog ellipse:nth-child(3){animation-duration:13s;animation-delay:-3s}
 .dust circle{opacity:.3;animation:dustFloat 8s ease-in-out infinite}
+
+/* Homecoming reflection (E-1): the ship in the middle mirror, seen
+   only once the night is won and the Study carries .homecoming. */
+#homeReflection{opacity:0;transition:opacity 1.2s ease}
+#homeReflection .home-ship{transform-box:fill-box;transform-origin:center}
+#scene-study.homecoming #homeReflection{opacity:1}
+#scene-study.homecoming #homeReflection .home-ship{animation:shipBob 4s ease-in-out infinite}
+
+/* Parallax photo layer (V-1): the painted background drifts a few
+   pixels with the cursor. The slight scale keeps the edges covered
+   at the extremes of the drift. */
+.scene-photo{transform-box:fill-box;transform-origin:center;transition:transform .35s ease-out;will-change:transform}
 
 /* Sparkles on successful use */
 .spark{

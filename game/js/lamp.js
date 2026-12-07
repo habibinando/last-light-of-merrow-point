@@ -11,6 +11,18 @@
    would pop back over the reset game. */
 var winDelayTimer = null;
 
+/* The dawn unfolds in stages (V-1): sky, then sea, then the ship,
+   then the sweeping beams. Each stage is a timeout on this list, so
+   a restart can cancel the whole sequence at once — otherwise a
+   dawn staged for the old night would bloom over the new one. */
+var dawnStageTimers = [];
+function clearDawnStages(){
+  dawnStageTimers.forEach(function(t){ clearTimeout(t); });
+  dawnStageTimers = [];
+  var scene = $('scene-lamp');
+  if(scene) scene.classList.remove('dawn-sea', 'dawn-ship', 'dawn-beam');
+}
+
 /* What is still missing before the lamp can catch? Each entry is a
    plain sentence fragment, so the "not yet" message reads like Wren
    thinking out loud instead of a checklist. */
@@ -43,10 +55,29 @@ function lightLamp(){
   if(shade) shade.setAttribute('opacity', '0');
   var bulb = $('lampBulb');
   if(bulb) bulb.setAttribute('opacity', '0.9');
-  var left = $('beamLeft');
-  if(left) left.setAttribute('opacity', '0.5');
-  var right = $('beamRight');
-  if(right) right.setAttribute('opacity', '0.5');
+  /* The dawn arrives in stages, not all at once: the sky warms the
+     moment the lamp catches, the sea catches fire under it, the ship
+     sails in, and only then do the beams sweep the water. Under
+     reduced motion the whole dawn arrives at once — staging is
+     spectacle, and spectacle waits on no one. The beams are driven
+     by the .dawn-beam class now (components.css), not by an opacity
+     attribute, so they sweep in with a real transition. */
+  if(reducedMotionOn()){
+    if(scene) scene.classList.add('dawn-sea', 'dawn-ship', 'dawn-beam');
+  } else {
+    dawnStageTimers.push(setTimeout(function(){
+      var s = $('scene-lamp');
+      if(s && state.status === 'playing') s.classList.add('dawn-sea');
+    }, 450));
+    dawnStageTimers.push(setTimeout(function(){
+      var s = $('scene-lamp');
+      if(s && state.status === 'playing') s.classList.add('dawn-ship');
+    }, 950));
+    dawnStageTimers.push(setTimeout(function(){
+      var s = $('scene-lamp');
+      if(s && state.status === 'playing') s.classList.add('dawn-beam');
+    }, 1500));
+  }
   afterChange();
   announceProgress('The lamp is lit — the beam sweeps the sea.');
   /* The dawn clock stops while Wren chooses the signal: the decision
@@ -137,6 +168,28 @@ function chooseSignal(id){
   winDelayTimer = setTimeout(showWinCard, 2400);
 }
 
+/* "Look Back at the Study": a second button on the win card, built
+   at runtime because the static markup is frozen for this wave. It
+   closes the win card and shows the Study — hotspots stay locked
+   (the night is won), but the homecoming reflection is there to be
+   seen, and Wren says what she sees. Built once; a second win in
+   the same visit finds the button already there. */
+function addLookBackButton(){
+  var actions = document.querySelector('#winOverlay .actions');
+  if(!actions || $('winLookBackBtn')) return;
+  var b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'btn';
+  b.id = 'winLookBackBtn';
+  b.textContent = 'Look Back at the Study';
+  b.addEventListener('click', function(){
+    closeDialog('winOverlay');
+    showScene('study');
+    say('Wren', 'In the middle mirror — the Merryweather, turning for home. The light brought her in, just like Bram said it would.');
+  });
+  actions.appendChild(b);
+}
+
 /* The dawn card. Guarded: a restart during the lighting window leaves
    the status at title, and a stale timer must never resurrect the win.
    The epilogue depends on how much of Bram's story Wren actually read:
@@ -147,6 +200,12 @@ function showWinCard(){
   state.status = 'won';
   state.flags.won = true;
   refreshCat();
+  /* The night is won — and the Study changes with it (E-1): the
+     middle mirror now holds the Merryweather turning for home, a
+     scene worth re-reading. The win card offers a way back to look. */
+  var study = $('scene-study');
+  if(study) study.classList.add('homecoming');
+  addLookBackButton();
   var spent = DAWN_SECONDS - state.remaining;
   $('winTime').textContent = clockText(spent);
   $('winClicks').textContent = String(state.clicks);

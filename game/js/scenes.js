@@ -32,7 +32,7 @@ function catGroup(x, y){
 
 var SCENE_SVGS = {
 shore: `<svg id="scene-shore" class="scene-svg" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid slice" role="group" aria-label="The rocky shore below the lighthouse">
-  <image href="assets/shore-bg.jpg" x="0" y="0" width="960" height="540" preserveAspectRatio="none"/>
+  <image class="scene-photo" href="assets/shore-bg.jpg" x="0" y="0" width="960" height="540" preserveAspectRatio="none"/>
   <!-- Bronze plaque plate, set into the stone path BESIDE its hotspot
        ring (ring centre 430,452): the plate used to sit exactly on the
        ring and swallow it in amber. The ring now reads on the rock. -->
@@ -56,6 +56,12 @@ shore: `<svg id="scene-shore" class="scene-svg" viewBox="0 0 960 540" preserveAs
   </g>
   <g class="rain rain2" aria-hidden="true">
     <line x1="90" y1="70" x2="84" y2="92"/><line x1="270" y1="150" x2="264" y2="172"/><line x1="450" y1="80" x2="444" y2="102"/><line x1="630" y1="170" x2="624" y2="192"/><line x1="810" y1="90" x2="804" y2="112"/><line x1="180" y1="260" x2="174" y2="282"/><line x1="540" y1="260" x2="534" y2="282"/><line x1="900" y1="180" x2="894" y2="202"/>
+  </g>
+  <!-- Third rain layer: only the storm's last minute calls it out.
+       Hidden until #sceneBox carries .storm-peak (ui.js, updateTimer),
+       so the shore visibly thickens as dawn closes in. -->
+  <g class="rain rain3" aria-hidden="true">
+    <line x1="30" y1="120" x2="24" y2="142"/><line x1="130" y1="30" x2="124" y2="52"/><line x1="210" y1="170" x2="204" y2="192"/><line x1="350" y1="60" x2="344" y2="82"/><line x1="470" y1="150" x2="464" y2="172"/><line x1="570" y1="20" x2="564" y2="42"/><line x1="660" y1="110" x2="654" y2="132"/><line x1="750" y1="190" x2="744" y2="212"/><line x1="830" y1="30" x2="824" y2="52"/><line x1="930" y1="140" x2="924" y2="162"/><line x1="60" y1="250" x2="54" y2="272"/><line x1="400" y1="260" x2="394" y2="282"/>
   </g>
   ${catGroup(90, 420)}
   <g class="hotspot" tabindex="0" role="button" data-hotspot="loose-rock" data-cursor="use" data-tip="Shift the Loose Rock" aria-label="Loose rock">
@@ -110,7 +116,7 @@ shore: `<svg id="scene-shore" class="scene-svg" viewBox="0 0 960 540" preserveAs
   </g>
 </svg>`,
 ground: `<svg id="scene-ground" class="scene-svg" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid slice" role="group" aria-label="The lighthouse ground floor" hidden>
-  <image href="assets/ground-bg.jpg" x="0" y="0" width="960" height="540" preserveAspectRatio="none"/>
+  <image class="scene-photo" href="assets/ground-bg.jpg" x="0" y="0" width="960" height="540" preserveAspectRatio="none"/>
   ${catGroup(560, 430)}
   <g class="hotspot" tabindex="0" role="button" data-hotspot="door" data-cursor="use" data-tip="Push the Heavy Door" aria-label="Heavy door">
     <circle class="ring" cx="147" cy="278" r="30"/>
@@ -160,7 +166,7 @@ ground: `<svg id="scene-ground" class="scene-svg" viewBox="0 0 960 540" preserve
 </svg>`,
 study: `<svg id="scene-study" class="scene-svg" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid slice" role="group" aria-label="The keeper's study" hidden>
   <defs><radialGradient id="mglowGrad" cx="50%" cy="50%" r="50%"><stop offset="0%" style="stop-color:var(--amber)" stop-opacity=".85"/><stop offset="100%" style="stop-color:var(--amber)" stop-opacity="0"/></radialGradient><linearGradient id="goldFrame" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#6d4f16"/><stop offset="28%" stop-color="#d9b45b"/><stop offset="50%" stop-color="#f7dd9a"/><stop offset="72%" stop-color="#a87f2e"/><stop offset="100%" stop-color="#5e4413"/></linearGradient><linearGradient id="glassGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0f172a" stop-opacity=".82"/><stop offset="35%" stop-color="#27344d" stop-opacity=".6"/><stop offset="55%" stop-color="#ffbe64" stop-opacity=".22"/><stop offset="78%" stop-color="#1b2740" stop-opacity=".62"/><stop offset="100%" stop-color="#0d1322" stop-opacity=".85"/></linearGradient><linearGradient id="stoneGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#434a58"/><stop offset="55%" stop-color="#262b36"/><stop offset="100%" stop-color="#14171e"/></linearGradient><radialGradient id="doorGlow" cx="50%" cy="88%" r="75%"><stop offset="0%" stop-color="#ffd98a" stop-opacity=".95"/><stop offset="45%" stop-color="#c77f1f" stop-opacity=".65"/><stop offset="100%" stop-color="#1a1208" stop-opacity=".9"/></radialGradient></defs>
-  <image href="assets/study-bg.jpg" x="0" y="0" width="960" height="540" preserveAspectRatio="none"/>
+  <image class="scene-photo" href="assets/study-bg.jpg" x="0" y="0" width="960" height="540" preserveAspectRatio="none"/>
   <rect x="60" y="120" width="120" height="150" rx="6" style="fill:#1a1210" stroke="var(--amber-deep)" stroke-width="3"/>
   <rect x="70" y="130" width="100" height="130" rx="4" style="fill:#0d0a08" stroke="var(--amber-deep)" stroke-width="1.5"/>
   <circle cx="68" cy="128" r="2.5" style="fill:var(--amber-soft)" stroke="#7a4d12" stroke-width=".5"/>
@@ -195,6 +201,11 @@ study: `<svg id="scene-study" class="scene-svg" viewBox="0 0 960 540" preserveAs
   <g class="dust" aria-hidden="true">
     <circle cx="250" cy="120" r="2" style="fill:var(--bone);animation-delay:-1s"/><circle cx="380" cy="90" r="1.6" style="fill:var(--bone);animation-delay:-3s"/><circle cx="470" cy="150" r="2.2" style="fill:var(--bone);animation-delay:-5s"/><circle cx="560" cy="100" r="1.5" style="fill:var(--bone);animation-delay:-2s"/><circle cx="640" cy="170" r="2" style="fill:var(--bone);animation-delay:-6s"/><circle cx="310" cy="200" r="1.6" style="fill:var(--bone);animation-delay:-4s"/><circle cx="720" cy="120" r="1.8" style="fill:var(--bone);animation-delay:-7s"/><circle cx="180" cy="240" r="2" style="fill:var(--bone);animation-delay:-2.5s"/><circle cx="520" cy="240" r="1.5" style="fill:var(--bone);animation-delay:-2.5s"/><circle cx="850" cy="300" r="2" style="fill:var(--bone);animation-delay:-4.5s"/>
   </g>
+  <!-- Second dust layer: the study's air thickens with the storm's
+       last minute, same rule as the third rain layer on the Shore. -->
+  <g class="dust dust2" aria-hidden="true">
+    <circle cx="220" cy="160" r="1.8" style="fill:var(--bone);animation-delay:-2s"/><circle cx="430" cy="110" r="2" style="fill:var(--bone);animation-delay:-6s"/><circle cx="590" cy="200" r="1.6" style="fill:var(--bone);animation-delay:-1s"/><circle cx="680" cy="220" r="2.1" style="fill:var(--bone);animation-delay:-4s"/><circle cx="780" cy="160" r="1.5" style="fill:var(--bone);animation-delay:-7s"/><circle cx="350" cy="260" r="1.9" style="fill:var(--bone);animation-delay:-3s"/>
+  </g>
   <g class="mirror" id="mirror1" data-mirror="m1" data-angle="270">
     <circle class="mglow" cx="368" cy="190" r="70" style="fill:url(#mglowGrad)" opacity=".12"/>
     <ellipse cx="368" cy="190" rx="30" ry="62" fill="url(#glassGrad)"/>
@@ -215,6 +226,21 @@ study: `<svg id="scene-study" class="scene-svg" viewBox="0 0 960 540" preserveAs
       <line class="mirror-stripe" x1="530" y1="70" x2="530" y2="166"/>
       <circle class="mirror-dot" cx="530" cy="70" r="5"/>
       <circle class="mirror-pivot" cx="530" cy="118" r="3.5"/>
+    </g>
+  </g>
+  <!-- The homecoming reflection (E-1): what the middle mirror shows
+       once the lamp is lit and the Merryweather turns for home. A
+       small ship, warm against the cold glass, sails in the mirror
+       only — #scene-study.homecoming reveals it (lamp.js, showWinCard).
+       It sits above the glass so it reads as a reflection, not a
+       sticker on the wall. -->
+  <g id="homeReflection" aria-hidden="true">
+    <circle cx="530" cy="118" r="26" style="fill:var(--amber)" opacity=".18"/>
+    <g class="home-ship">
+      <path d="M510 132 L550 132 L544 142 L516 142 Z" style="fill:var(--ink-deep)"/>
+      <path d="M530 132 L530 104" style="stroke:var(--ink-deep)" stroke-width="3"/>
+      <path d="M533 106 L548 128 L533 128 Z" style="fill:var(--bone)" opacity=".95"/>
+      <path d="M527 108 L516 128 L527 128 Z" style="fill:var(--amber-soft)" opacity=".9"/>
     </g>
   </g>
   <g class="mirror" id="mirror3" data-mirror="m3" data-angle="90">
@@ -282,7 +308,7 @@ lamp: `<svg id="scene-lamp" class="scene-svg" viewBox="0 0 960 540" preserveAspe
       <stop offset="100%" style="stop-color:var(--amber)" stop-opacity="0"/>
     </radialGradient>
   </defs>
-  <image href="assets/lamp-bg.jpg" x="0" y="0" width="960" height="540" preserveAspectRatio="none"/>
+  <image class="scene-photo" href="assets/lamp-bg.jpg" x="0" y="0" width="960" height="540" preserveAspectRatio="none"/>
   <!-- Dark shade over the photo's lamp: the Canva photo shows the lens
        already blazing gold, which lies about the puzzle state. The shade
        keeps the lamp dark until it is lit — lightLamp() fades it to 0
@@ -290,6 +316,9 @@ lamp: `<svg id="scene-lamp" class="scene-svg" viewBox="0 0 960 540" preserveAspe
        gears sit above the shade and stay visible. -->
   <ellipse id="lampShade" cx="480" cy="225" rx="170" ry="120" fill="#0a0f1c" opacity="0.88"/>
   <rect id="dawnSky" x="0" y="0" width="960" height="540" style="fill:var(--amber-deep)"/>
+  <!-- Warm sea band: the second dawn stage (dawn-sea), the horizon
+       catching fire under the sky before the ship sails in. -->
+  <rect id="dawnSea" x="0" y="452" width="960" height="88" style="fill:var(--amber)"/>
   <g id="dawnShip" aria-hidden="true">
     <path d="M810 218 L886 218 L874 236 L822 236 Z" style="fill:var(--ink-deep)"/>
     <path d="M846 218 L846 182" style="stroke:var(--ink-deep)" stroke-width="4"/>

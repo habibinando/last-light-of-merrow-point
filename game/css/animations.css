@@ -55,6 +55,9 @@
 .shake{animation:shake .4s ease-in-out}
 @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
 
+/* Homecoming ship bobbing gently in the mirror (E-1) */
+@keyframes shipBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+
 /* Title-screen aurora drift */
 @keyframes auroraDrift{from{transform:translate(0,0)}to{transform:translate(-4%,3%)}}
 
@@ -64,7 +67,8 @@
   .shake{animation:none}
   .rain,.rain2,.fog ellipse,.dust circle,.scene-svg.entering,
   #gearGroup.spinning,.inv-slot.selected svg,.lamp-art,.vn-continue,
-  .timer-compass.low,.overlay-card--title::before{animation:none}
+  .timer-compass.low,.overlay-card--title::before,
+  #homeReflection .home-ship{animation:none}
   .overlay-card::after{transition:none;transform:none}
   *{transition:none}
 }

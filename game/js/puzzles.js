@@ -460,6 +460,11 @@ function restoreHotspots(){
 
 /* Put the lamp room's machinery back to its cold, dark, empty state. */
 function resetLampRoom(){
+  if(typeof clearDawnStages === 'function') clearDawnStages();
+  var study = document.getElementById('scene-study');
+  if(study) study.classList.remove('homecoming');
+  var lookBack = document.getElementById('winLookBackBtn');
+  if(lookBack) lookBack.remove();
   var scene = document.getElementById('scene-lamp');
   if(scene) scene.classList.remove('dawn');
   var shade = document.getElementById('lampShade');

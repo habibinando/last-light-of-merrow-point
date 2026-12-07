@@ -11,6 +11,24 @@
    repeating it on every later turn would drown the screen reader. */
 var beamAnnounced = { m1:false, m2:false, m3:false };
 
+/* How far the light has travelled: the count of mirrors sitting on
+   their target. The Study svg carries it as data-beam-depth, and the
+   CSS grows the lit beams wider and hotter with it (V-1) — the beam
+   is volumetric by stages, not on-or-off. Called from both
+   applyMirrorAngles (which also runs on reset) and refreshBeams, so
+   the depth can never drift out of step with the mirrors. */
+function beamDepth(){
+  var n = 0;
+  ['m1', 'm2', 'm3'].forEach(function(k){
+    if(state.mirrors[k] === MIRROR_TARGET[k]) n++;
+  });
+  return n;
+}
+function applyBeamDepth(){
+  var study = $('scene-study');
+  if(study) study.setAttribute('data-beam-depth', String(beamDepth()));
+}
+
 /* Point each mirror's rotor at its current angle and mark the ones that
    sit on their target. The rotor turns around the mirror's own centre
    (the rotate() centre comes from MIRROR_CENTER in state.js), so the
@@ -28,6 +46,7 @@ function applyMirrorAngles(){
     mirror.setAttribute('data-angle', String(state.mirrors[key]));
     mirror.classList.toggle('aligned', state.mirrors[key] === MIRROR_TARGET[key]);
   });
+  applyBeamDepth();
 }
 
 /* Light or dim one beam segment. The first segment (desk lamp to the
@@ -57,6 +76,7 @@ function refreshBeams(){
   setBeam('beamS2', aligned.m1 && aligned.m2);
   var all = aligned.m1 && aligned.m2 && aligned.m3;
   setBeam('beamS3', all);
+  applyBeamDepth();
   var receiver = $('doorReceiver');
   if(receiver) receiver.setAttribute('opacity', all ? '1' : '0');
   var door = hotspotEl('lampdoor');

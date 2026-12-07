@@ -229,6 +229,7 @@ function showScene(id){
   task(SCENES[id].task);
   updateQuestDots();
   renderNav();
+  requestParallax();
 }
 function renderNav(){
   var row = $('navRow');
@@ -251,6 +252,55 @@ function renderNav(){
     row.appendChild(b);
   });
 }
+/* ---------- Parallax: the painted backgrounds breathe (V-1) ----------
+   The photo layer of the visible scene drifts a few pixels with the
+   cursor — depth without a single new asset. Fine pointers only, and
+   never under reduced motion (the manual toggle or the system one):
+   a still night is part of the calm mode. The drift is throttled
+   through one animation frame, and the photo carries a slight scale
+   (components.css) so its edges never show. */
+var parallaxTarget = { x: 0, y: 0 };
+var parallaxQueued = false;
+function parallaxOn(){
+  if(reducedMotionOn()) return false;
+  if(!window.matchMedia) return true;
+  /* Only coarse (touch) pointers are excluded. Headless and
+     unknown-pointer environments report (pointer: none) — treat
+     those as mouse-capable, because the mousemove itself is the real
+     trigger: if no mouse ever moves, nothing ever drifts. */
+  return !window.matchMedia('(pointer: coarse)').matches;
+}
+function applyParallax(){
+  parallaxQueued = false;
+  var img = document.querySelector('.scene-svg:not([hidden]) .scene-photo');
+  if(!img) return;
+  if(!parallaxOn()){ img.style.transform = ''; return; }
+  img.style.transform = 'translate(' + parallaxTarget.x.toFixed(1) + 'px,' +
+    parallaxTarget.y.toFixed(1) + 'px) scale(1.03)';
+}
+function requestParallax(){
+  if(parallaxQueued) return;
+  parallaxQueued = true;
+  requestAnimationFrame(applyParallax);
+}
+function initParallax(){
+  var stage = $('stage');
+  if(!stage) return;
+  stage.addEventListener('mousemove', function(e){
+    if(!parallaxOn()) return;
+    var r = stage.getBoundingClientRect();
+    if(r.width === 0) return;
+    parallaxTarget.x = ((e.clientX - r.left) / r.width - 0.5) * 12;
+    parallaxTarget.y = ((e.clientY - r.top) / r.height - 0.5) * 8;
+    requestParallax();
+  });
+  stage.addEventListener('mouseleave', function(){
+    parallaxTarget.x = 0; parallaxTarget.y = 0;
+    requestParallax();
+  });
+}
+initParallax();
+
 /* The item icon: an <img> when the kind has an AI-generated JPG file
    (ICON_FILES in data.js), otherwise the built-in inline SVG fallback. */
 function itemIcon(kind){
@@ -328,6 +378,17 @@ function updateTimer(){
   if(comp) comp.classList.toggle('low', low);
   var needle = $('compassNeedle');
   if(needle) needle.style.transform = 'rotate(' + Math.round(360 * (1 - state.remaining / DAWN_SECONDS)) + 'deg)';
+  /* The storm peaks in the last minute (V-1): a third rain layer on
+     the Shore and thicker dust in the Study, driven by .storm-peak
+     on #sceneBox. Untimed nights never peak — with no deadline there
+     is no last minute — and the class clears itself on reset, when
+     the clock is back to twenty minutes. */
+  var box = $('sceneBox');
+  if(box){
+    var peak = !state.untimed && state.status === 'playing' &&
+      state.remaining <= 60 && state.remaining > 0;
+    box.classList.toggle('storm-peak', peak);
+  }
 }
 function stopTimer(){ if(state.timerId){ clearInterval(state.timerId); state.timerId = null; } }
 
@@ -379,6 +440,13 @@ function a11yApply(){
   if(ut){ ut.setAttribute('aria-pressed', String(a11yPrefs.untimed)); ut.textContent = a11yPrefs.untimed ? 'On' : 'Off'; }
   var chip = $('timeChip');
   if(chip) chip.textContent = a11yPrefs.untimed ? 'No time limit' : '20 minutes until dawn';
+  /* Calming the motion also stills the parallax drift at once — the
+     photo must not keep sliding after the player asked it to stop. */
+  if(reducedMotionOn()){
+    document.querySelectorAll('.scene-photo').forEach(function(img){
+      img.style.transform = '';
+    });
+  }
 }
 
 function setTextSize(size){
